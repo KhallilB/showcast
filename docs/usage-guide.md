@@ -1,6 +1,6 @@
 # Usage Guide
 
-You drive Showcast from a normal TypeScript file using Playwright. Your app runs unmodified inside a `1600×900` window while you call helpers for camera zoom, cursor movement, captions, and `60fps` recording.
+You drive Showcast from a normal TypeScript file using Playwright. Your app runs unmodified inside the stage while you choose the output resolution (`720p`, `1080p`, `1440p`, vertical `9:16`, or square `1:1`), responsive breakpoint (`mobile`, `tablet`, `laptop`, `desktop`), frame rate (`24`/`30`/`60fps`), and walkthrough pacing speed.
 
 ## Minimal Recording Script
 
@@ -17,6 +17,9 @@ const stage = await createStudioStage(chromium, {
   appUrl: 'http://127.0.0.1:3000/',
   title: 'Acme Tasks Walkthrough',
   urlLabel: 'localhost:3000 · Acme Tasks',
+  resolution: '1080p',
+  fps: 60,
+  pace: 'brisk',
   openingCard: {
     eyebrow: 'Local-first · TypeScript',
     title: 'Acme Tasks',
@@ -66,11 +69,14 @@ console.log(result);
 | `appUrl` | `string` | *(required)* | Local URL of your running web app (mounted inside `#studio-app-frame`). |
 | `title` | `string` | `'Product Walkthrough'` | Heading written at the top of `demo-script.md`. |
 | `urlLabel` | `string` | `appUrl` | Text displayed in the centered browser-chrome address pill. |
-| `width` | `number` | `1600` | Output video width in CSS pixels. |
-| `height` | `number` | `900` | Output video height in CSS pixels (`16:9`). |
-| `fps` | `number` | `60` | Target frame rate for direct GPU tab capture. |
-| `deviceScaleFactor` | `number` | `2` | Renders at `2×` Retina density so `1.6×` camera zooms stay sharp. |
-| `videoBitsPerSecond` | `number` | `4_500_000` | Target video bitrate (`4.5 Mbps` default for crisp `60fps` text and WebGL). |
+| `resolution` | `ResolutionPreset` | `'1080p'` | Output video preset: `'720p'` (`1280×720`), `'900p'` (`1600×900`), `'1080p'` (`1920×1080`), `'1440p'` (`2560×1440`), `'vertical-1080p'` (`1080×1920`), or `'square-1080p'` (`1080×1080`). |
+| `width` / `height` | `number` | Preset dimensions | Overrides output video dimensions in CSS pixels. |
+| `breakpoint` | `BreakpointInput` | `'fill'` | Locks inner app viewport size so responsive CSS `@media` queries fire: `'fill'`, `'mobile-sm'` (`375×667`), `'mobile'` (`390×844`), `'tablet'` (`768×1024`), `'tablet-landscape'` (`1024×768`), `'laptop'` (`1280×800`), `'desktop'` (`1440×900`), `'desktop-wide'` (`1920×1080`), or `{ width, height, chrome }`. |
+| `fps` | `number` | `60` | Capture frame rate (`1–60`, typically `24`, `30`, or `60`). |
+| `pace` | `PacingPreset` | `'normal'` | Named walkthrough speed: `'calm'` (`0.85×`), `'normal'` (`1.0×`), `'brisk'` (`1.25×`), or `'fast'` (`1.5×`). |
+| `speed` | `number` | From `pace` | Numeric speed multiplier (`0.25–3.0`) overriding `pace`. Scales transitions, typing, and holds without shifting audio pitch. |
+| `deviceScaleFactor` | `number` | `2` (`1` at `1440p+`) | Backing pixel density so `1.6×` zooms stay crisp while `1440p@60` stays locked at `60fps`. |
+| `videoBitsPerSecond` | `number` | Auto (`1.8–16 Mbps`) | Scales automatically with `width × height × fps` unless overridden. |
 | `audioPath` | `string \| null` | `null` | Path to an `.mp3` soundtrack played with a `3.5s` S-curve fade-in. |
 | `audioGain` | `number` | `0.16` | Peak soundtrack volume (`0.0` to `1.0`). |
 | `openingCard` | `OpeningCardContent \| null` | `null` | Full-frame animated title card shown on Frame 0 so startup never flashes. |
@@ -79,19 +85,39 @@ console.log(result);
 
 ---
 
+## Recording Responsive Mobile & Tablet Breakpoints
+
+To record a mobile or tablet UI, set `breakpoint` independently of `resolution`. Showcast locks the iframe's CSS viewport to the exact breakpoint width (`window.innerWidth === 390` for `'mobile'`), renders mobile or tablet bezel chrome, and centers/scales the device inside your chosen video canvas:
+
+```ts
+// Frame a 390x844 mobile app inside a 1440p 16:9 landscape video (or 'vertical-1080p' for 9:16 Reels)
+const stage = await createStudioStage(chromium, {
+  appUrl: 'http://127.0.0.1:3000/',
+  resolution: '1440p',
+  breakpoint: 'mobile',
+  fps: 60,
+  pace: 'brisk',
+});
+```
+
+Both `stage.zoomTo()` and `stage.clickInAppAt()` automatically account for device-frame scaling (`fitScale`) as well as active camera zoom.
+
+---
+
 ## Stage Controller Methods
 
 ### Accessing your app (`stage.app` and `stage.appFrame()`)
 Your app runs inside an `<iframe>` so camera zooms and cursor overlays never collide with your app's CSS. Use `stage.app` (a standard Playwright `FrameLocator`) for all normal queries like `stage.app.getByRole(...)` or `stage.app.getByText(...)`. When you need to run `evaluate()` inside your app's window, call `stage.appFrame()`.
 
-### Camera pan and zoom
-- **`await stage.zoomTo(target, scale = 1.6, waitMs = 540)`:** Accepts either a Playwright `Locator` or a manual `{ x, y, width, height }` box. You can chain `zoomTo()` calls back-to-back without resetting first—the camera math automatically undoes the current transform and clamps to the window edges.
+### Camera pan, zoom, and timing
+- **`await stage.zoomTo(target, scale = 1.6, waitMs = 540)`:** Accepts either a Playwright `Locator` or a manual `{ x, y, width, height }` box. You can chain `zoomTo()` calls back-to-back without resetting first—the camera math automatically undoes the current transform and clamps to the device edges.
 - **`await stage.zoomReset(waitMs = 500)`:** Smoothly pulls back to `1.0×` full-window framing. Always reset zoom before clicking navigation bars outside the zoomed area.
+- **`await stage.sleep(ms)` vs `await stage.rawSleep(ms)`:** `sleep(ms)` scales inversely with `pace`/`speed`; use `rawSleep(ms)` only when waiting on fixed wall-clock timers inside your app.
 
 ### Cursor movement, clicks, and typing
 - **`await stage.glideAndClick(locator, { pauseBeforeMs, pauseAfterMs })`:** Glides the SVG cursor to the element's center, triggers an expanding click ripple, and performs a real Playwright `.click()`.
-- **`await stage.clickInAppAt(appX, appY, options)`:** Clicks specific `(x, y)` coordinates measured inside your app's iframe (ideal for Three.js / WebGL `<canvas>` scenes), automatically translating for any active camera zoom.
-- **`await stage.typeText(locator, text, { delayMs = 30 })`:** Focuses an input and types one character at a time so viewers see natural typing without selection flashes.
+- **`await stage.clickInAppAt(appX, appY, options)`:** Clicks specific `(x, y)` coordinates measured inside your app's iframe (ideal for `<canvas>` or WebGL scenes), automatically translating for device `fitScale` and active camera zoom.
+- **`await stage.typeText(locator, text, { delayMs = 30 })`:** Focuses an input and types one character at a time (scaled by `pace`/`speed`) so viewers see natural typing without selection flashes.
 
 ### Captions, cards, and URL updates
 - **`await stage.narrate(text, holdMs = 3200, { keyframePath, settleMs })`:** Fades in a caption inside the bottom `108px` cinema bar, queues a keyframe timestamp once transitions settle, waits `holdMs`, and records an exact WebVTT cue.
@@ -126,11 +152,11 @@ const stage = await createStudioStage(chromium, {
 
 ## Output Bundle (`stage.finish()`)
 
-Calling `await stage.finish({ outDir, baseName = 'walkthrough', musicCredit, videoBitsPerSecond })` stops recording, extracts queued keyframe PNGs offline, finalizes both video containers, cleans up temporary files, and returns metadata (`captureMode`, `mp4Bytes`, `webmBytes`, `durationSec`, `errors`) alongside four files in `outDir`:
+Calling `await stage.finish({ outDir, baseName = 'walkthrough', musicCredit, videoBitsPerSecond })` stops recording, extracts queued keyframe PNGs offline, finalizes both video containers, cleans up temporary files, and returns metadata (`width`, `height`, `appWidth`, `appHeight`, `fps`, `speed`, `captureMode`, `mp4Bytes`, `webmBytes`, `durationSec`, `errors`) alongside four files in `outDir`:
 
 | File | Format | Purpose |
 | --- | --- | --- |
-| `walkthrough.mp4` | `60fps` H.264 (`+faststart`) + AAC | Universal playback for Safari, iOS, QuickTime, and social uploads. |
+| `walkthrough.mp4` | H.264 (`+faststart`) + AAC | Universal playback for Safari, iOS, QuickTime, and social uploads. |
 | `walkthrough.webm` | VP9 video + Opus audio | Compact playback for Chrome, Firefox, Edge, and docs sites. |
 | `walkthrough.vtt` | WebVTT subtitle track | Frame-accurate `<track kind="captions">` accessibility and muted viewing. |
-| `demo-script.md` | Markdown table | Human-readable beat sheet with `MM:SS–MM:SS` timestamps and video specs. |
+| `demo-script.md` | Markdown table | Human-readable beat sheet with `MM:SS–MM:SS` timestamps, resolution, breakpoint, FPS, and pace. |

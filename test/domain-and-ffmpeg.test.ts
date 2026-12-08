@@ -26,17 +26,17 @@ test('formatVttTimestamp and renderWebVtt format millisecond cues into valid Web
 
 test('renderScriptMarkdown emits resolution metadata and MM:SS cue table', () => {
   const markdown = renderScriptMarkdown({
-    title: 'Coastal Field Almanac Walkthrough',
+    title: 'Room Planner Walkthrough',
     width: 1600,
     height: 900,
     musicCredit: '"City Sunshine" by Kevin MacLeod (CC0)',
-    cues: [{ beginMs: 4000, endMs: 7600, text: 'Handmade paper grain is painted onto canvas.' }],
+    cues: [{ beginMs: 4000, endMs: 7600, text: 'Snap the standing desk against the north wall.' }],
   });
 
-  assert.match(markdown, /# Coastal Field Almanac Walkthrough/);
+  assert.match(markdown, /# Room Planner Walkthrough/);
   assert.match(markdown, /1600×900/);
   assert.match(markdown, /"City Sunshine" by Kevin MacLeod/);
-  assert.match(markdown, /\| `00:04–00:08` \| Handmade paper grain is painted onto canvas\. \|/);
+  assert.match(markdown, /\| `00:04–00:08` \| Snap the standing desk against the north wall\. \|/);
 });
 
 test('stripFrameBlockingHeaders removes CSP and X-Frame-Options case-insensitively', () => {

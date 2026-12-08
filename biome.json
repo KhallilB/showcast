@@ -10,7 +10,8 @@
       "tsconfig.json",
       "tsconfig.build.json",
       "!**/dist",
-      "!**/node_modules"
+      "!**/node_modules",
+      "!**/.claude"
     ]
   },
   "formatter": {

@@ -76,3 +76,71 @@ test('createStudioStage records a live local app end-to-end into WebM, MP4, VTT,
     fs.rmSync(outDir, { recursive: true, force: true });
   }
 });
+
+test('createStudioStage frames a 390x844 mobile breakpoint inside 720p at 30fps and brisk pace', async () => {
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'showcast-mobile-smoke-'));
+  const server = http.createServer((_req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(`<!doctype html>
+      <html>
+        <head>
+          <style>
+            body { margin: 0; padding: 20px; font-family: sans-serif; background: #ffffff; }
+            #bp-badge::after { content: 'desktop'; }
+            @media (max-width: 500px) { #bp-badge::after { content: 'mobile'; } }
+            #pad { position: absolute; left: 140px; top: 380px; width: 110px; height: 80px; background: #0ea5e9; border: 0; color: #fff; }
+          </style>
+        </head>
+        <body>
+          <h1>Mobile Sheet</h1>
+          <p id="bp-badge">Mode: </p>
+          <p id="tap-state">Untapped</p>
+          <button id="pad" onclick="document.getElementById('tap-state').textContent = 'Tapped ' + window.innerWidth">Tap</button>
+        </body>
+      </html>`);
+  });
+
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as AddressInfo;
+
+  try {
+    const stage = await createStudioStage(chromium, {
+      appUrl: `http://127.0.0.1:${port}/`,
+      title: 'Mobile 720p Walkthrough',
+      resolution: '720p',
+      breakpoint: 'mobile',
+      fps: 30,
+      pace: 'brisk',
+      deviceScaleFactor: 1,
+    });
+
+    await stage.app.getByRole('heading', { name: 'Mobile Sheet' }).waitFor({ timeout: 8000 });
+    await stage.zoomTo(stage.app.locator('#pad'), 1.5, 200);
+    // Clicks inside the 390x844 iframe by app coordinates while both fitScale (< 1) and camera zoom (1.5x) are active.
+    await stage.clickInAppAt(195, 420, { pauseBeforeMs: 120, pauseAfterMs: 120 });
+    await stage.narrate('Mobile media query triggers inside a 720p video frame.', 500);
+    await stage.zoomReset(150);
+
+    const tapText = await stage.app.locator('#tap-state').textContent();
+    assert.equal(tapText, 'Tapped 390');
+
+    const computedBadge = await stage.app
+      .locator('#bp-badge')
+      .evaluate((el) => getComputedStyle(el, '::after').content);
+    assert.match(computedBadge, /mobile/);
+
+    const result = await stage.finish({ outDir });
+    assert.equal(result.errors.length, 0);
+    assert.equal(result.width, 1280);
+    assert.equal(result.height, 720);
+    assert.equal(result.appWidth, 390);
+    assert.equal(result.appHeight, 844);
+    assert.equal(result.fps, 30);
+    assert.equal(result.speed, 1.25);
+    assert.match(fs.readFileSync(result.scriptPath, 'utf8'), /1280×720/);
+    assert.match(fs.readFileSync(result.scriptPath, 'utf8'), /390×844/);
+  } finally {
+    server.close();
+    fs.rmSync(outDir, { recursive: true, force: true });
+  }
+});

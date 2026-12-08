@@ -1,3 +1,4 @@
+import { formatAspectRatio } from './presets.ts';
 import type { NarrationCue, ScriptMarkdownOptions } from './types.ts';
 
 export function formatVttTimestamp(milliseconds: number): string {
@@ -36,15 +37,29 @@ export function renderScriptMarkdown({
   title,
   width,
   height,
+  aspectRatioLabel,
+  appWidth,
+  appHeight,
+  fps,
+  speed,
   cues,
   musicCredit = null,
 }: ScriptMarkdownOptions): string {
   const lastCue = cues.at(-1);
   const durationSeconds = Math.round((lastCue?.endMs ?? 0) / 1000);
+  const ratio = aspectRatioLabel ?? formatAspectRatio(width, height);
+  const rateDetail = fps ? ` @ \`${fps}fps\`` : '';
+  const speedDetail = speed && speed !== 1 ? ` (\`${speed}×\` pace)` : '';
+  const hasDistinctViewport =
+    appWidth !== undefined &&
+    appHeight !== undefined &&
+    (appWidth !== width || appHeight !== height);
+
   const lines = [
     `# ${title}`,
     '',
-    `- Resolution: \`${width}×${height}\` (16:9 persistent studio stage)`,
+    `- Resolution: \`${width}×${height}\` (${ratio} studio stage)${rateDetail}${speedDetail}`,
+    ...(hasDistinctViewport ? [`- App Breakpoint: \`${appWidth}×${appHeight}\``] : []),
     `- Duration: ~${durationSeconds}s`,
     '- Video: `walkthrough.webm` + `walkthrough.mp4`',
     '- Captions: `walkthrough.vtt`',

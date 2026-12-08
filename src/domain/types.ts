@@ -1,5 +1,65 @@
 export type CaptureMode = 'direct-gpu' | 'screencast-fallback';
 
+export type ResolutionPreset =
+  | '720p'
+  | '900p'
+  | '1080p'
+  | '1440p'
+  | 'vertical-1080p'
+  | 'square-1080p';
+
+export type ChromeStyle = 'desktop' | 'tablet' | 'mobile';
+
+export type BreakpointPreset =
+  | 'fill'
+  | 'mobile-sm'
+  | 'mobile'
+  | 'tablet'
+  | 'tablet-landscape'
+  | 'laptop'
+  | 'desktop'
+  | 'desktop-wide';
+
+export interface CustomBreakpoint {
+  width: number;
+  height: number;
+  chrome?: ChromeStyle;
+}
+
+export type BreakpointInput = BreakpointPreset | CustomBreakpoint;
+
+export type FrameRatePreset = 24 | 30 | 60;
+
+export type PacingPreset = 'calm' | 'normal' | 'brisk' | 'fast';
+
+export interface StageLayoutInput {
+  resolution?: ResolutionPreset;
+  width?: number;
+  height?: number;
+  breakpoint?: BreakpointInput;
+  fps?: number;
+  deviceScaleFactor?: number;
+  videoBitsPerSecond?: number;
+}
+
+export interface StageLayout {
+  canvasWidth: number;
+  canvasHeight: number;
+  appWidth: number;
+  appHeight: number;
+  fitScale: number;
+  isFillWindow: boolean;
+  chromeStyle: ChromeStyle;
+  chromeHeight: number;
+  stagePaddingTop: number;
+  stagePaddingHorizontal: number;
+  stagePaddingBottom: number;
+  deviceScaleFactor: number;
+  fps: number;
+  videoBitsPerSecond: number;
+  aspectRatioLabel: string;
+}
+
 export interface BoundingBox {
   x: number;
   y: number;
@@ -12,6 +72,7 @@ export interface ViewportBounds {
   top: number;
   width: number;
   height: number;
+  fitScale?: number;
 }
 
 export interface CameraState {
@@ -59,6 +120,8 @@ export interface StudioHostHtmlOptions {
   urlLabel?: string;
   openingCard?: OpeningCardContent | null;
   theme?: StudioTheme;
+  layout?: StageLayout;
+  speed?: number;
 }
 
 export interface DirectCaptureStartOptions {
@@ -85,6 +148,11 @@ export interface ScriptMarkdownOptions {
   title: string;
   width: number;
   height: number;
+  aspectRatioLabel?: string;
+  appWidth?: number;
+  appHeight?: number;
+  fps?: number;
+  speed?: number;
   cues: NarrationCue[];
   musicCredit?: string | null;
 }
@@ -103,6 +171,12 @@ export interface RecordingResult {
   scriptPath: string;
   webmBytes: number;
   mp4Bytes: number;
+  width: number;
+  height: number;
+  appWidth: number;
+  appHeight: number;
+  fps: number;
+  speed: number;
   durationSec: number;
   cuesCount: number;
   captureMode: CaptureMode;

@@ -1,8 +1,9 @@
 node_modules/
 dist/
-examples/field-almanac/dist/
-examples/field-almanac/output/*.mp4
-examples/field-almanac/output/*.webm
-examples/field-almanac/output/keyframes/
+.claude/
+examples/*/dist/
+examples/*/output/*.mp4
+examples/*/output/*.webm
+examples/*/output/keyframes/
 .DS_Store
 *.log

@@ -1,8 +1,13 @@
 import type { BoundingBox, CameraState, ViewportBounds } from './types.ts';
 
+interface AxisSpan {
+  start: number;
+  size: number;
+}
+
 /**
- * Undoes any active CSS camera transform on `targetBox` before computing the next zoom,
- * then clamps translation so the camera never reveals empty space past the app viewport.
+ * Undoes any active CSS camera transform (and device-frame fitScale) on `targetBox`,
+ * clips to the visible app area, and frames oversized spans from their top-left edge.
  */
 export function computeZoomTransform(
   targetBox: BoundingBox,
@@ -10,23 +15,56 @@ export function computeZoomTransform(
   currentCamera: CameraState,
   targetScale = 1.6,
 ): CameraState {
-  const centerScreenX = targetBox.x + targetBox.width / 2;
-  const centerScreenY = targetBox.y + targetBox.height / 2;
+  const fitScale = viewport.fitScale && viewport.fitScale > 0 ? viewport.fitScale : 1;
+  const unscaledWidth = viewport.width / fitScale;
+  const unscaledHeight = viewport.height / fitScale;
 
-  const worldCenterX =
-    (centerScreenX - viewport.left - currentCamera.translateX) / currentCamera.scale;
-  const worldCenterY =
-    (centerScreenY - viewport.top - currentCamera.translateY) / currentCamera.scale;
+  const worldX = toWorldSpan(
+    (targetBox.x - viewport.left) / fitScale,
+    targetBox.width / fitScale,
+    currentCamera.translateX,
+    currentCamera.scale,
+  );
+  const worldY = toWorldSpan(
+    (targetBox.y - viewport.top) / fitScale,
+    targetBox.height / fitScale,
+    currentCamera.translateY,
+    currentCamera.scale,
+  );
 
-  const unclampedX = viewport.width / 2 - worldCenterX * targetScale;
-  const unclampedY = viewport.height / 2 - worldCenterY * targetScale;
+  const unclampedX = frameAxis(clipSpan(worldX, unscaledWidth), unscaledWidth, targetScale);
+  const unclampedY = frameAxis(clipSpan(worldY, unscaledHeight), unscaledHeight, targetScale);
 
-  const minTranslateX = viewport.width - viewport.width * targetScale;
-  const minTranslateY = viewport.height - viewport.height * targetScale;
+  const minTranslateX = unscaledWidth - unscaledWidth * targetScale;
+  const minTranslateY = unscaledHeight - unscaledHeight * targetScale;
 
   return {
     translateX: Math.min(0, Math.max(minTranslateX, unclampedX)),
     translateY: Math.min(0, Math.max(minTranslateY, unclampedY)),
     scale: targetScale,
   };
+}
+
+function toWorldSpan(
+  screenOffset: number,
+  screenSize: number,
+  translate: number,
+  scale: number,
+): AxisSpan {
+  return { start: (screenOffset - translate) / scale, size: screenSize / scale };
+}
+
+// A target scrolled fully out of the app keeps its unclipped span so the clamp still pans toward it.
+function clipSpan(span: AxisSpan, viewportSize: number): AxisSpan {
+  const start = Math.max(0, span.start);
+  const end = Math.min(viewportSize, span.start + span.size);
+  return end > start ? { start, size: end - start } : span;
+}
+
+// Centers spans that fit the zoomed view; anchors oversized spans at their start so headings stay in frame.
+function frameAxis(span: AxisSpan, viewportSize: number, targetScale: number): number {
+  const fitsZoomedView = span.size <= viewportSize / targetScale;
+  return fitsZoomedView
+    ? viewportSize / 2 - (span.start + span.size / 2) * targetScale
+    : -span.start * targetScale;
 }
