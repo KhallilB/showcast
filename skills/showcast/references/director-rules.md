@@ -6,7 +6,7 @@ Follow these rules on every recording so your walkthrough reads like a calm, hum
 - **One continuous session:** Never call `page.goto()` mid-video. Load `createStudioStage` once with an `openingCard`, let the app finish loading behind the title card, call `hideCard()`, and navigate strictly through real UI clicks.
 - **Reset zoom before crossing the screen:** Call `await stage.zoomReset()` before clicking top navigation or controls outside the zoomed area. Clicking off-screen elements while zoomed forces jarring scroll jumps.
 - **Keep zoom between `1.32×` and `1.75×`:** Below `1.3×` looks like an accidental nudge; above `1.78×` crowds out surrounding context.
-- **Slice tall containers before zooming:** Never pass a multi-screen `<article>` or long scrollable wrapper directly to `stage.zoomTo()`, because aiming at its vertical midpoint scrolls past the heading and can clip sticky left columns. Measure `boundingBox()` and pass a bounded top slice (`{ x: box.x, y: box.y, width: box.width, height: 360 }`) or target the heading + first paragraph.
+- **Tall containers frame their top:** `stage.zoomTo()` clips the target to the visible app area and, when it still overflows the zoomed view, anchors on its top-left edge. Passing a multi-screen `<article>` opens on its heading; target the heading itself to center it.
 - **Clicking inside 3D / `<canvas>` scenes:** Use `stage.glideAndClick(locator)` for DOM elements and `stage.clickInAppAt(appX, appY)` for coordinates inside an iframe-hosted WebGL `<canvas>`.
 - **Type at human speed:** Always use `await stage.typeText(locator, text)` (`pressSequentially`). Never use `.fill()` on camera—instant text insertion flashes selection highlights.
 

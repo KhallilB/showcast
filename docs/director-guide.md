@@ -6,17 +6,7 @@ Most automated product videos fail for predictable reasons: captions cover up th
 
 - **Stay between `1.35×` and `1.72×` zoom.** Anything under `1.3×` looks like an accidental twitch, and anything past `1.78×` cuts off surrounding UI context.
 - **Pull back before crossing the screen.** Call `await stage.zoomReset()` before clicking top navigation tabs or distant sidebars so the viewer sees where you're going.
-- **Slice tall scrollable containers.** If you pass a 2,500-pixel-tall `<article>` directly to `stage.zoomTo()`, the camera centers on pixel `1,250`—skipping your heading and clipping sticky left navigation. Grab `boundingBox()` first and pass the top `360px` slice instead:
-
-```ts
-const articleBox = await stage.app.locator('article').first().boundingBox();
-if (articleBox) {
-  await stage.zoomTo(
-    { x: articleBox.x, y: articleBox.y, width: articleBox.width, height: 360 },
-    1.4,
-  );
-}
-```
+- **Tall containers frame their top automatically.** `stage.zoomTo()` clips the target to the visible part of the app. When that part is still taller or wider than the zoomed view, the camera anchors on its top-left edge instead of its midpoint, so a 2,500-pixel `<article>` opens on its heading. Target the heading itself when you want it centered.
 
 ## 2. Write plain, grounded captions
 

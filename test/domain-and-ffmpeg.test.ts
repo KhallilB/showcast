@@ -82,6 +82,47 @@ test('computeZoomTransform undoes active camera transform and clamps to viewport
   assert.ok(Math.abs(chainedZoom.translateY - firstZoom.translateY) < 0.01);
 });
 
+test('computeZoomTransform frames the top of a target taller than the zoomed view', () => {
+  const viewport = { left: 20, top: 46, width: 1560, height: 730 };
+  const unzoomed = { translateX: 0, translateY: 0, scale: 1 };
+
+  // 2,400px article starting at app y=100: view top lands on the article top, not its midpoint.
+  const tallArticle = computeZoomTransform(
+    { x: 220, y: 146, width: 900, height: 2400 },
+    viewport,
+    unzoomed,
+    1.55,
+  );
+  assert.ok(Math.abs(tallArticle.translateY - -100 * 1.55) < 0.01);
+  // Width fits the zoomed view, so it stays centered horizontally.
+  assert.ok(Math.abs(tallArticle.translateX - (1560 / 2 - 650 * 1.55)) < 0.01);
+
+  // Article scrolled 500px past its top: frame its first visible row (app y=0).
+  const scrolledArticle = computeZoomTransform(
+    { x: 220, y: 46 - 500, width: 900, height: 2400 },
+    viewport,
+    unzoomed,
+    1.55,
+  );
+  assert.ok(Math.abs(scrolledArticle.translateY) < 0.01);
+});
+
+test('computeZoomTransform still reaches a target that the current zoom has pushed off-screen', () => {
+  const viewport = { left: 20, top: 46, width: 1560, height: 730 };
+  const zoomedTopLeft = { translateX: 0, translateY: 0, scale: 1.6 };
+
+  // App point (1400, 600) projects to screen (2260, 1006), past the window edge.
+  const offScreenBox = {
+    x: viewport.left + 1380 * 1.6,
+    y: viewport.top + 580 * 1.6,
+    width: 40 * 1.6,
+    height: 40 * 1.6,
+  };
+  const panned = computeZoomTransform(offScreenBox, viewport, zoomedTopLeft, 1.6);
+  assert.ok(Math.abs(panned.translateX - viewport.width * (1 - 1.6)) < 0.01);
+  assert.ok(Math.abs(panned.translateY - viewport.height * (1 - 1.6)) < 0.01);
+});
+
 test('buildStudioHostHtml escapes HTML entities and reserves the 108px lower caption bar', () => {
   const html = buildStudioHostHtml({
     appUrl: 'http://127.0.0.1:4173/',
