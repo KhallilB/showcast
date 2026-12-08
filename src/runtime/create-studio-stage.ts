@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type {
+  Browser,
   BrowserContext,
   BrowserType,
   Frame,
@@ -17,19 +18,25 @@ import { buildStudioHostHtml } from '../domain/stage-html.ts';
 import type {
   BoundingBox,
   CameraState,
+  CaptureMode,
   ClosingCardContent,
+  DirectCaptureStartOptions,
+  DirectCaptureStartResult,
+  DirectCaptureStopResult,
   FinishRecordingOptions,
   NarrationCue,
   OpeningCardContent,
+  PendingKeyframe,
   RecordingResult,
   StudioTheme,
   ViewportBounds,
 } from '../domain/types.ts';
-import { encodeRecordingOutputs } from './muxer.ts';
+import { encodeRecordingOutputs, finalizeDirectCaptureOutputs } from './muxer.ts';
 
 declare global {
   interface Window {
-    __walkthroughStudio: {
+    __stagecut: {
+      markStageReady(): void;
       setUrl(label: string): void;
       setCaption(text: string): void;
       showClosingCard(eyebrow: string, leadIn: string, title: string, commandText: string): void;
@@ -40,6 +47,9 @@ declare global {
       applyCamera(translateX: number, translateY: number, scale: number): void;
       getCameraAndViewport(): { viewport: ViewportBounds; camera: CameraState };
       resetCamera(): void;
+      startDirectCapture(options: DirectCaptureStartOptions): Promise<DirectCaptureStartResult>;
+      stopDirectCapture(): Promise<DirectCaptureStopResult>;
+      readDirectCaptureChunk(offset: number, length: number): Promise<string>;
       startAudio(audioUrl: string, targetGain: number): Promise<void>;
       fadeOutAudio(durationSeconds: number): void;
       stopAudio(): Promise<string>;
@@ -58,7 +68,9 @@ export interface StudioStageOptions {
   urlLabel?: string;
   width?: number;
   height?: number;
+  fps?: number;
   deviceScaleFactor?: number;
+  videoBitsPerSecond?: number;
   audioPath?: string | null;
   audioGain?: number;
   openingCard?: OpeningCardContent | null;
@@ -81,6 +93,7 @@ export interface StudioStage {
   context: BrowserContext;
   app: FrameLocator;
   appFrame: () => Frame | null;
+  captureMode: CaptureMode;
   cues: NarrationCue[];
   errors: string[];
   sleep: (milliseconds: number) => Promise<void>;
@@ -103,6 +116,8 @@ export interface StudioStage {
   finish: (options: FinishRecordingOptions) => Promise<RecordingResult>;
 }
 
+const DIRECT_CHUNK_BYTES = 4 * 1024 * 1024;
+
 export async function allowStudioIframe(
   route: Route,
   transformHtml?: (html: string) => string,
@@ -117,6 +132,20 @@ function isLocator(target: Locator | BoundingBox): target is Locator {
   return typeof (target as Locator).boundingBox === 'function';
 }
 
+async function launchBrowserWithGpuCapture(
+  chromium: BrowserType,
+  launchArgs: string[],
+): Promise<Browser> {
+  for (const channel of ['chrome', 'chromium'] as const) {
+    try {
+      return await chromium.launch({ channel, headless: true, args: launchArgs });
+    } catch {
+      // Falls through to next installed Chromium channel or bundled headless shell.
+    }
+  }
+  return chromium.launch({ headless: true, args: launchArgs });
+}
+
 export async function createStudioStage(
   chromium: BrowserType,
   {
@@ -125,7 +154,9 @@ export async function createStudioStage(
     urlLabel = appUrl,
     width = 1600,
     height = 900,
+    fps = 60,
     deviceScaleFactor = 2,
+    videoBitsPerSecond = 4_500_000,
     audioPath = null,
     audioGain = 0.16,
     openingCard = null,
@@ -137,93 +168,132 @@ export async function createStudioStage(
     throw new Error('createStudioStage requires a non-empty appUrl.');
   }
 
-  const tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'walkthrough-studio-'));
+  const tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'stagecut-'));
   const rawVideoDirectory = path.join(tempDirectory, 'raw-video');
   fs.mkdirSync(rawVideoDirectory, { recursive: true });
 
   const appOrigin = new URL(appUrl).origin;
-  const studioShellUrl = `${appOrigin}/__walkthrough-studio`;
-  const studioAudioUrl = `${appOrigin}/__walkthrough-audio/track.mp3`;
+  const studioShellUrl = `${appOrigin}/__stagecut`;
+  const studioAudioUrl = `${appOrigin}/__stagecut-audio/track.mp3`;
+  const hasAudioTrack = Boolean(audioPath && fs.existsSync(audioPath));
 
-  // Enables hardware Metal/ANGLE WebGL in headless mode so 3D Three.js canvases render at full speed.
+  // Enables hardware Metal/ANGLE WebGL and zero-prompt 60fps current-tab capture in headless mode.
   const launchArgs = [
     '--autoplay-policy=no-user-gesture-required',
+    '--auto-accept-this-tab-capture',
+    '--enable-usermedia-screen-capturing',
     '--enable-gpu',
     '--ignore-gpu-blocklist',
     ...(process.platform === 'darwin' ? ['--use-gl=angle', '--use-angle=metal'] : []),
   ];
 
-  let browser: Awaited<ReturnType<BrowserType['launch']>>;
-  try {
-    browser = await chromium.launch({ channel: 'chrome', headless: true, args: launchArgs });
-  } catch {
-    browser = await chromium.launch({ headless: true, args: launchArgs });
+  const browser = await launchBrowserWithGpuCapture(chromium, launchArgs);
+
+  const openStageContext = async (enableRecordVideo: boolean) => {
+    const nextContext = await browser.newContext({
+      viewport: { width, height },
+      deviceScaleFactor,
+      ...(enableRecordVideo
+        ? { recordVideo: { dir: rawVideoDirectory, size: { width, height } } }
+        : {}),
+    });
+
+    const nextPage = await nextContext.newPage();
+    const nextErrors: string[] = [];
+    nextPage.on('pageerror', (error) => nextErrors.push(`pageerror: ${error.message}`));
+    nextPage.on('console', (message) => {
+      if (message.type() === 'error') {
+        nextErrors.push(`console.error: ${message.text()}`);
+      }
+    });
+
+    await nextContext.route('**/*', async (route) => {
+      const requestUrl = route.request().url();
+
+      if (requestUrl === studioShellUrl) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'text/html; charset=utf-8',
+          body: buildStudioHostHtml({ appUrl, urlLabel, openingCard, theme }),
+        });
+      }
+
+      if (hasAudioTrack && audioPath && requestUrl === studioAudioUrl) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'audio/mpeg',
+          body: fs.readFileSync(audioPath),
+        });
+      }
+
+      if (onRoute) {
+        const wasHandled = await onRoute(route, { allowStudioIframe, stripFrameBlockingHeaders });
+        if (wasHandled) return;
+      }
+
+      if (route.request().resourceType() === 'document') {
+        return allowStudioIframe(route);
+      }
+
+      return route.continue();
+    });
+
+    await nextPage.goto(studioShellUrl, { waitUntil: 'load' });
+    return { context: nextContext, page: nextPage, errors: nextErrors };
+  };
+
+  let activeSession = await openStageContext(false);
+  let captureMode: CaptureMode = 'direct-gpu';
+  let recordingStartMs = Date.now();
+
+  const directStart = await activeSession.page.evaluate(
+    (captureConfig) => window.__stagecut.startDirectCapture(captureConfig),
+    {
+      width,
+      height,
+      fps,
+      audioUrl: hasAudioTrack ? studioAudioUrl : '',
+      audioGain,
+      videoBitsPerSecond,
+    },
+  );
+
+  if (directStart.supported) {
+    recordingStartMs = Date.now();
+  } else {
+    // Headless shells without getDisplayMedia (e.g. Linux CI headless_shell) fall back to recordVideo.
+    await activeSession.context.close();
+    captureMode = 'screencast-fallback';
+    recordingStartMs = Date.now();
+    activeSession = await openStageContext(true);
+    if (hasAudioTrack) {
+      await activeSession.page.evaluate(
+        ({ url, gain }) => window.__stagecut.startAudio(url, gain),
+        { url: studioAudioUrl, gain: audioGain },
+      );
+    } else {
+      await activeSession.page.evaluate(() => window.__stagecut.markStageReady());
+    }
   }
 
-  const context = await browser.newContext({
-    viewport: { width, height },
-    deviceScaleFactor,
-    recordVideo: { dir: rawVideoDirectory, size: { width, height } },
-  });
-
-  const page = await context.newPage();
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
-  page.on('console', (message) => {
-    if (message.type() === 'error') {
-      errors.push(`console.error: ${message.text()}`);
-    }
-  });
-
-  await context.route('**/*', async (route) => {
-    const requestUrl = route.request().url();
-
-    if (requestUrl === studioShellUrl) {
-      return route.fulfill({
-        status: 200,
-        contentType: 'text/html; charset=utf-8',
-        body: buildStudioHostHtml({ appUrl, urlLabel, openingCard, theme }),
-      });
-    }
-
-    if (audioPath && requestUrl === studioAudioUrl) {
-      return route.fulfill({
-        status: 200,
-        contentType: 'audio/mpeg',
-        body: fs.readFileSync(audioPath),
-      });
-    }
-
-    if (onRoute) {
-      const wasHandled = await onRoute(route, { allowStudioIframe, stripFrameBlockingHeaders });
-      if (wasHandled) return;
-    }
-
-    if (route.request().resourceType() === 'document') {
-      return allowStudioIframe(route);
-    }
-
-    return route.continue();
-  });
-
+  const { context, page, errors } = activeSession;
   const cues: NarrationCue[] = [];
+  const pendingKeyframes: PendingKeyframe[] = [];
   const sleep = (milliseconds: number) =>
     new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
-
-  const recordingStartMs = Date.now();
-  await page.goto(studioShellUrl, { waitUntil: 'domcontentloaded' });
-
-  if (audioPath && fs.existsSync(audioPath)) {
-    await page.evaluate(({ url, gain }) => window.__walkthroughStudio.startAudio(url, gain), {
-      url: studioAudioUrl,
-      gain: audioGain,
-    });
-  }
 
   const app = page.frameLocator('#studio-app-frame');
   const appFrame = () => page.frames().find((frame) => frame !== page.mainFrame()) ?? null;
 
+  // Queues keyframes for post-take extraction in direct-gpu mode so screenshots never stall live 60fps capture.
   const captureKeyframe = async (filePath: string) => {
+    if (captureMode === 'direct-gpu') {
+      pendingKeyframes.push({
+        filePath,
+        timestampMs: Math.max(0, Date.now() - recordingStartMs),
+      });
+      return;
+    }
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
     await page.screenshot({ path: filePath });
   };
@@ -233,15 +303,9 @@ export async function createStudioStage(
     y: number,
     { pauseBeforeMs = 360, pauseAfterMs = 320 }: ClickOptions = {},
   ) => {
-    await page.evaluate((point) => window.__walkthroughStudio.moveCursor(point.x, point.y), {
-      x,
-      y,
-    });
+    await page.evaluate((point) => window.__stagecut.moveCursor(point.x, point.y), { x, y });
     await sleep(pauseBeforeMs);
-    await page.evaluate((point) => window.__walkthroughStudio.clickRipple(point.x, point.y), {
-      x,
-      y,
-    });
+    await page.evaluate((point) => window.__stagecut.clickRipple(point.x, point.y), { x, y });
     await page.mouse.click(x, y);
     await sleep(pauseAfterMs);
   };
@@ -249,7 +313,7 @@ export async function createStudioStage(
   // Converts inner-iframe coordinates into outer Studio viewport coordinates under the active camera zoom.
   const clickInAppAt = async (appX: number, appY: number, options?: ClickOptions) => {
     const { viewport, camera } = await page.evaluate(() =>
-      window.__walkthroughStudio.getCameraAndViewport(),
+      window.__stagecut.getCameraAndViewport(),
     );
     const pageX = viewport.left + camera.translateX + appX * camera.scale;
     const pageY = viewport.top + camera.translateY + appY * camera.scale;
@@ -261,6 +325,7 @@ export async function createStudioStage(
     context,
     app,
     appFrame,
+    captureMode,
     cues,
     errors,
     sleep,
@@ -268,13 +333,13 @@ export async function createStudioStage(
     clickAt,
     clickInAppAt,
     setUrl: (label: string) =>
-      page.evaluate((nextLabel) => window.__walkthroughStudio.setUrl(nextLabel), label),
+      page.evaluate((nextLabel) => window.__stagecut.setUrl(nextLabel), label),
     hideCard: async (waitMs = 540) => {
-      await page.evaluate(() => window.__walkthroughStudio.hideCard());
+      await page.evaluate(() => window.__stagecut.hideCard());
       await sleep(waitMs);
     },
     zoomReset: async (waitMs = 500) => {
-      await page.evaluate(() => window.__walkthroughStudio.resetCamera());
+      await page.evaluate(() => window.__stagecut.resetCamera());
       await sleep(waitMs);
     },
     zoomTo: async (target: Locator | BoundingBox, scale = 1.6, waitMs = 540) => {
@@ -282,22 +347,18 @@ export async function createStudioStage(
       if (!targetBox) return null;
 
       const { viewport, camera } = await page.evaluate(() =>
-        window.__walkthroughStudio.getCameraAndViewport(),
+        window.__stagecut.getCameraAndViewport(),
       );
       const nextCamera = computeZoomTransform(targetBox, viewport, camera, scale);
       await page.evaluate(
-        (next) =>
-          window.__walkthroughStudio.applyCamera(next.translateX, next.translateY, next.scale),
+        (next) => window.__stagecut.applyCamera(next.translateX, next.translateY, next.scale),
         nextCamera,
       );
       await sleep(waitMs);
       return targetBox;
     },
     moveCursor: async (x: number, y: number, waitMs = 380) => {
-      await page.evaluate((point) => window.__walkthroughStudio.moveCursor(point.x, point.y), {
-        x,
-        y,
-      });
+      await page.evaluate((point) => window.__stagecut.moveCursor(point.x, point.y), { x, y });
       await sleep(waitMs);
     },
     glideAndClick: async (
@@ -310,12 +371,12 @@ export async function createStudioStage(
       }
       const centerX = box.x + box.width / 2;
       const centerY = box.y + box.height / 2;
-      await page.evaluate((point) => window.__walkthroughStudio.moveCursor(point.x, point.y), {
+      await page.evaluate((point) => window.__stagecut.moveCursor(point.x, point.y), {
         x: centerX,
         y: centerY,
       });
       await sleep(pauseBeforeMs);
-      await page.evaluate((point) => window.__walkthroughStudio.clickRipple(point.x, point.y), {
+      await page.evaluate((point) => window.__stagecut.clickRipple(point.x, point.y), {
         x: centerX,
         y: centerY,
       });
@@ -332,10 +393,7 @@ export async function createStudioStage(
       { keyframePath = null, settleMs = 240 }: NarrateOptions = {},
     ) => {
       const beginMs = Date.now() - recordingStartMs;
-      await page.evaluate(
-        (captionText) => window.__walkthroughStudio.setCaption(captionText),
-        text,
-      );
+      await page.evaluate((captionText) => window.__stagecut.setCaption(captionText), text);
       if (keyframePath) {
         const waitBeforeShot = Math.min(settleMs, holdMs);
         await sleep(waitBeforeShot);
@@ -357,10 +415,10 @@ export async function createStudioStage(
     }: ClosingCardContent) => {
       await page.evaluate(
         (card) => {
-          window.__walkthroughStudio.showCursor(false);
-          window.__walkthroughStudio.setCaption('');
-          window.__walkthroughStudio.fadeOutAudio(card.fadeSeconds);
-          window.__walkthroughStudio.showClosingCard(
+          window.__stagecut.showCursor(false);
+          window.__stagecut.setCaption('');
+          window.__stagecut.fadeOutAudio(card.fadeSeconds);
+          window.__stagecut.showClosingCard(
             card.eyebrow,
             card.leadIn,
             card.cardTitle,
@@ -383,37 +441,72 @@ export async function createStudioStage(
       outDir,
       baseName = 'walkthrough',
       musicCredit = null,
-      videoBitsPerSecond,
+      videoBitsPerSecond: finishBitrate,
     }: FinishRecordingOptions): Promise<RecordingResult> => {
       if (!outDir) {
         throw new Error('finish() requires a valid outDir path.');
       }
       fs.mkdirSync(outDir, { recursive: true });
 
-      const audioBase64 = await page.evaluate(() => window.__walkthroughStudio.stopAudio());
-      const recordedVideo = page.video();
-      if (!recordedVideo) {
-        throw new Error('Playwright video recording handle was missing on context close.');
-      }
-
-      await context.close();
-      const rawVideoPath = await recordedVideo.path();
-
       const webmPath = path.join(outDir, `${baseName}.webm`);
       const mp4Path = path.join(outDir, `${baseName}.mp4`);
       const vttPath = path.join(outDir, `${baseName}.vtt`);
       const scriptPath = path.join(outDir, 'demo-script.md');
+      const targetBitrate = finishBitrate ?? videoBitsPerSecond;
 
       try {
-        await encodeRecordingOutputs({
-          browser,
-          tempDirectory,
-          rawVideoPath,
-          audioBase64,
-          webmOutputPath: webmPath,
-          mp4OutputPath: mp4Path,
-          videoBitsPerSecond,
-        });
+        if (captureMode === 'direct-gpu') {
+          const directStop = await page.evaluate(() => window.__stagecut.stopDirectCapture());
+          const rawExtension = directStop.mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
+          const rawDirectPath = path.join(tempDirectory, `direct-raw.${rawExtension}`);
+
+          const rawFd = fs.openSync(rawDirectPath, 'w');
+          try {
+            for (let offset = 0; offset < directStop.byteLength; offset += DIRECT_CHUNK_BYTES) {
+              const chunkBase64 = await page.evaluate(
+                ({ start, length }) => window.__stagecut.readDirectCaptureChunk(start, length),
+                { start: offset, length: DIRECT_CHUNK_BYTES },
+              );
+              if (chunkBase64) {
+                fs.writeSync(rawFd, Buffer.from(chunkBase64, 'base64'));
+              }
+            }
+          } finally {
+            fs.closeSync(rawFd);
+          }
+
+          await context.close();
+          await finalizeDirectCaptureOutputs({
+            browser,
+            tempDirectory,
+            rawDirectPath,
+            directMimeType: directStop.mimeType,
+            hasAudio: hasAudioTrack,
+            pendingKeyframes,
+            webmOutputPath: webmPath,
+            mp4OutputPath: mp4Path,
+            videoBitsPerSecond: targetBitrate,
+          });
+        } else {
+          const audioBase64 = await page.evaluate(() => window.__stagecut.stopAudio());
+          const recordedVideo = page.video();
+          if (!recordedVideo) {
+            throw new Error('Playwright video recording handle was missing on context close.');
+          }
+
+          await context.close();
+          const rawVideoPath = await recordedVideo.path();
+
+          await encodeRecordingOutputs({
+            browser,
+            tempDirectory,
+            rawVideoPath,
+            audioBase64,
+            webmOutputPath: webmPath,
+            mp4OutputPath: mp4Path,
+            videoBitsPerSecond: targetBitrate,
+          });
+        }
       } finally {
         await browser.close().catch(() => {});
         fs.rmSync(tempDirectory, { recursive: true, force: true });
@@ -434,6 +527,7 @@ export async function createStudioStage(
         mp4Bytes: fs.statSync(mp4Path).size,
         durationSec: Math.round((cues.at(-1)?.endMs ?? 0) / 1000),
         cuesCount: cues.length,
+        captureMode,
         errors,
       };
     },

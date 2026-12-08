@@ -63,9 +63,12 @@ test('createStudioStage records a live local app end-to-end into WebM, MP4, VTT,
 
     assert.equal(result.errors.length, 0);
     assert.equal(result.cuesCount, 1);
+    assert.ok(result.captureMode === 'direct-gpu' || result.captureMode === 'screencast-fallback');
     assert.ok(result.webmBytes > 1000, 'Expected non-empty WebM file');
     assert.ok(result.mp4Bytes > 1000, 'Expected non-empty MP4 file');
-    assert.ok(fs.existsSync(path.join(outDir, 'keyframes/01-active.png')));
+    const keyframeBytes = fs.readFileSync(path.join(outDir, 'keyframes/01-active.png'));
+    assert.ok(keyframeBytes.byteLength > 1000, 'Expected non-empty extracted PNG keyframe');
+    assert.equal(keyframeBytes.subarray(0, 4).toString('hex'), '89504e47');
     assert.match(fs.readFileSync(result.vttPath, 'utf8'), /Beacon switches from standby to active/);
     assert.match(fs.readFileSync(result.scriptPath, 'utf8'), /# Smoke Test Walkthrough/);
   } finally {

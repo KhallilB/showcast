@@ -1,4 +1,4 @@
-# Director Rules for Walkthrough Studio
+# Director Rules for Stagecut
 
 Follow these rules on every recording so your walkthrough reads like a calm, human-directed product tour rather than a frantic bot run.
 
@@ -18,5 +18,6 @@ Follow these rules on every recording so your walkthrough reads like a calm, hum
 
 ## 3. Fidelity, encoding, and audio
 - **Wait for real paint readiness:** Wait for fonts, headings, and WebGL canvases to finish painting behind the opening card before calling `hideCard()`.
+- **Deferred keyframes avoid live stalls:** In `direct-gpu` mode, `captureKeyframe()` queues timestamps and extracts PNG stills from the recorded 60fps master after the take finishes so live animations never stutter.
 - **Keep the chrome URL pill informative:** Update `stage.setUrl('localhost:4173/settings · Team Permissions')` on major view changes so viewers always have context.
-- **Subtle audio & compact files:** Keep `audioGain` between `0.12` and `0.18` (bundled CC0 track: `assets/city-sunshine-cc0.mp3`). Default `videoBitsPerSecond` (`2.2 Mbps`) keeps 60-second `1600×900` videos around `12–16 MB`.
+- **Subtle audio & crisp bitrate:** Keep `audioGain` between `0.12` and `0.18` (bundled CC0 track: `assets/city-sunshine-cc0.mp3`). Default `videoBitsPerSecond` (`4.5 Mbps`) keeps 60fps `1600×900` videos crisp and compact.

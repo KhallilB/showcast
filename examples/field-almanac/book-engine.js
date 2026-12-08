@@ -821,9 +821,14 @@ export function mountAlmanacBook(host, opts) {
   // Floor = lowest of the boards, the hanging straps and the ribbons' full reach, so whatever hangs lowest touches it.
   const _bb = new THREE.Box3(), _body = new THREE.Box3();
   let BOARDS = [], HANGERS = [];
+  function worldBounds(o) {
+    if (o.userData.localBox) return _bb.copy(o.userData.localBox).applyMatrix4(o.matrixWorld);
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    return _bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+  }
   function bookFloor() {
-    _body.makeEmpty(); for (const o of BOARDS) { _bb.setFromObject(o); _body.union(_bb); }
-    let m = _body.min.y; for (const o of HANGERS) { _bb.setFromObject(o); m = Math.min(m, _bb.min.y); }
+    _body.makeEmpty(); for (const o of BOARDS) { if (o.visible) _body.union(worldBounds(o)); }
+    let m = _body.min.y; for (const o of HANGERS) m = Math.min(m, worldBounds(o).min.y);
     for (const r of ribbons) m = Math.min(m, r.P[(RIBPIN - 1) * 3 + 1] - RIBHANG);
     return m;
   }
@@ -975,6 +980,9 @@ export function mountAlmanacBook(host, opts) {
     const tip = new THREE.Mesh(new THREE.TorusGeometry(0.013, 0.0055, 8, 12, Math.PI), gold); tip.rotation.y = -Math.PI / 2; tip.position.set(0.082, 0, 0.002); hookG.add(tip);
     decoTarget = hookG; rivet(0.015, 0.016, 0.014, 0.0065); rivet(0.015, -0.016, 0.014, 0.0065);
     hookG.traverse((o) => { o.castShadow = true; });
+    hookG.updateMatrixWorld(true);
+    hookG.userData.localBox = new THREE.Box3().setFromObject(hookG);
+    HANGERS.push(hookG);
     // Anchor plate on the back cover under the strap's fixed end.
     decoTarget = decoBack;
     const anchor = new THREE.Mesh(slab(0.062, 0.084, 0.008, 0.014, 0.003), gold); anchor.position.set(X0 - 0.008, y, 0.004); decoBack.add(anchor);
@@ -1256,6 +1264,9 @@ export function mountAlmanacBook(host, opts) {
   const ease = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
   const EPS = 0.004, CURL = 1.45, DUR = 0.95;
   function shape(s, leftT, rightT) {
+    const nextShapeKey = `${s.t.toFixed(5)}:${s.dir}:${leftT.toFixed(5)}:${rightT.toFixed(5)}`;
+    if (s.shapeKey === nextShapeKey) return;
+    s.shapeKey = nextShapeKey;
     const pe = ease(s.t), gd = (1 - pe) * rightT + pe * leftT;
     const k = -s.dir * CURL * Math.sin(Math.PI * pe) / W;
     const a = Math.PI * pe - k * W / 2;
@@ -1321,8 +1332,21 @@ export function mountAlmanacBook(host, opts) {
   }
   // Rows collide as capsules across the width (radius half the cloth), so strips stack instead of passing through.
   function collideRibbons() {
-    const hw = RIBW / 2, reach = (RIBW + 2 * RIBR) ** 2, minD = 2 * RIBR;
+    const hw = RIBW / 2, pad = RIBW + 2 * RIBR, reach = pad * pad, minD = 2 * RIBR;
+    for (const r of ribbons) {
+      const P = r.P;
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (let k = 1; k < RIBNP; k++) {
+        const o = k * 3, px = P[o], py = P[o + 1], pz = P[o + 2];
+        if (px < x0) x0 = px; if (px > x1) x1 = px;
+        if (py < y0) y0 = py; if (py > y1) y1 = py;
+        if (pz < z0) z0 = pz; if (pz > z1) z1 = pz;
+      }
+      r.bounds = { x0, x1, y0, y1, z0, z1 };
+    }
     for (let a = 0; a < ribbons.length; a++) for (let b = a + 1; b < ribbons.length; b++) {
+      const ba = ribbons[a].bounds, bb = ribbons[b].bounds;
+      if (ba.x1 + pad < bb.x0 || bb.x1 + pad < ba.x0 || ba.y1 + pad < bb.y0 || bb.y1 + pad < ba.y0 || ba.z1 + pad < bb.z0 || bb.z1 + pad < ba.z0) continue;
       const PA = ribbons[a].P, SA = ribbons[a].S, PB = ribbons[b].P, SB = ribbons[b].S;
       for (let k = 1; k < RIBNP; k++) {
         const o = k * 3, ax = PA[o], ay = PA[o + 1], az = PA[o + 2];

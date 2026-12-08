@@ -1,20 +1,20 @@
-# Walkthrough Studio
+# Stagecut
 
-Record crisp, captioned product walkthrough videos from your real running web app using Playwright and TypeScript. Walkthrough Studio wraps your localhost app in a clean `1600×900` (`2×` Retina) Studio window with smooth camera pan and zoom, an animated cursor with click ripples, opening and closing title cards, soft background music, and a dedicated lower caption bar that never covers your UI.
+Record smooth `60fps`, captioned product walkthrough videos from your real running web app using Playwright and TypeScript. Stagecut wraps your localhost app in a clean `1600×900` (`2×` Retina) browser stage with GPU-composited camera pan and zoom, an animated cursor with click ripples, opening and closing title cards, soft background music, and a dedicated lower caption bar that never covers your UI.
 
 You don't need voiceover API keys, cloud accounts, or a React video bundler, and `package.json` ships with **zero runtime dependencies**.
 
-![The Coastal Field Almanac — 3D Procedural Book Demo recorded with Walkthrough Studio](./examples/field-almanac/output/hero-almanac.png)
+![The Coastal Field Almanac — 3D Procedural Book Demo recorded with Stagecut](./examples/field-almanac/output/hero-almanac.png)
 
 ## What You Get on Every Run
 
 | Output file | Format | Why it's included |
 | --- | --- | --- |
-| `walkthrough.webm` | VP9 + Opus | Compact, sharp playback for Chrome, Firefox, Edge, and docs sites. |
-| `walkthrough.mp4` | H.264 (`yuv420p`, `+faststart`) + AAC | Ready for Safari, iOS, QuickTime, and social embeds out of the box. |
+| `walkthrough.mp4` | `60fps` H.264 (`+faststart`) + AAC | Ready for Safari, iOS, QuickTime, and social embeds out of the box. |
+| `walkthrough.webm` | VP9 + Opus | Compact playback for Chrome, Firefox, Edge, and documentation sites. |
 | `walkthrough.vtt` | WebVTT captions | Frame-accurate `<track kind="captions">` subtitles for accessibility. |
 | `demo-script.md` | Markdown table | Timestamped narration table (`MM:SS–MM:SS`) and recording specs. |
-| `keyframes/*.png` | `3200×1800` Retina stills | High-DPI beat screenshots so you or your AI agent catch UI bugs before shipping. |
+| `keyframes/*.png` | Beat stills | Exact per-beat PNG frames extracted post-take so you or your AI agent catch UI bugs without stalling live capture. |
 
 ---
 
@@ -22,10 +22,10 @@ You don't need voiceover API keys, cloud accounts, or a React video bundler, and
 
 ### Option A — Use with your AI coding agent (Claude Code, Codex, Cursor, Gemini)
 
-Install the bundled `walkthrough-studio` skill in one command, then ask your coding agent to record a walkthrough of any local web app:
+Install the bundled `stagecut` skill in one command, then ask your coding agent to record a walkthrough of any local web app:
 
 ```bash
-npx skills add KhallilB/walkthrough-studio
+npx skills add KhallilB/stagecut
 ```
 
 The skill teaches your agent how to boot your app deterministically, plan a plain-English beat sheet, drive Playwright through `createStudioStage`, and inspect every keyframe screenshot for clipped UI or console errors before delivering the video.
@@ -35,21 +35,21 @@ The skill teaches your agent how to boot your app deterministically, plan a plai
 Clone this repository and run the standalone **Coastal Field Almanac** demo—an interactive 3D lighthouse keeper's handbook drawn procedurally in Three.js and HTML canvas:
 
 ```bash
-git clone https://github.com/KhallilB/walkthrough-studio.git
-cd walkthrough-studio
+git clone https://github.com/KhallilB/stagecut.git
+cd stagecut
 npm install
 npx playwright install chromium
 npm run demo
 ```
 
-In about a minute, you'll find `walkthrough.webm`, `walkthrough.mp4`, `walkthrough.vtt`, `demo-script.md`, and `keyframes/*.png` inside [`examples/field-almanac/output/`](./examples/field-almanac/).
+In about a minute, you'll find `walkthrough.mp4`, `walkthrough.webm`, `walkthrough.vtt`, `demo-script.md`, and `keyframes/*.png` inside [`examples/field-almanac/output/`](./examples/field-almanac/).
 
 ### Option C — Script your own app in TypeScript
 
-Install `walkthrough-studio` and `playwright` as dev dependencies:
+Install `stagecut` and `playwright` as dev dependencies:
 
 ```bash
-npm install -D github:KhallilB/walkthrough-studio playwright
+npm install -D github:KhallilB/stagecut playwright
 npx playwright install chromium
 ```
 
@@ -58,7 +58,7 @@ Then drive your local app with `createStudioStage`:
 ```ts
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { createStudioStage } from 'walkthrough-studio';
+import { createStudioStage } from 'stagecut';
 
 const outDir = path.resolve('demo-output');
 
@@ -102,17 +102,17 @@ await stage.finish({ outDir });
 
 ```mermaid
 flowchart LR
-  App["Your Local Web App<br/>(React, Vue, Svelte, Three.js)"] --> Frame["Studio Iframe Stage<br/>1600x900 @ 2x Retina DPR"]
-  Frame --> Overlay["Camera Zoom + SVG Cursor<br/>+ 108px Lower Caption Bar"]
-  Audio["Optional CC0 Soundtrack<br/>WebAudio S-Curve Fades"] --> Mux["Dual Video Encoder<br/>(FFmpeg or Chrome + avconvert)"]
-  Overlay --> Mux
-  Mux --> Bundle["walkthrough.webm + .mp4<br/>+ walkthrough.vtt + keyframes"]
+  App["Your Local Web App<br/>(React, Vue, Svelte, Three.js)"] --> Frame["Stagecut Iframe Shell<br/>1600x900 @ 2x Retina DPR"]
+  Frame --> Overlay["GPU Camera Zoom + SVG Cursor<br/>+ 108px Lower Caption Bar"]
+  Audio["Optional CC0 Soundtrack<br/>WebAudio S-Curve Fades"] --> Capture["Single-Pass 60fps Tab Capture<br/>(or Screencast Fallback in CI)"]
+  Overlay --> Capture
+  Capture --> Bundle["walkthrough.mp4 + .webm<br/>+ walkthrough.vtt + keyframes"]
 ```
 
-- **Zero mid-video flashes:** Your app loads once behind the opening card and runs continuously inside `#studio-app-frame` without full-page reloads.
-- **Captions never cover buttons:** The Studio frame reserves a dedicated `108px` bottom band outside the browser window so two-line captions never collide with footers or dialogs.
-- **Sharp zooms on DOM and WebGL:** Rendering at `deviceScaleFactor: 2` with hardware GPU acceleration keeps both vector text and Three.js `<canvas>` textures crisp up to `1.75×` zoom.
-- **Works out of the box on macOS:** Uses full `ffmpeg` when installed, or falls back automatically to Chrome's `MediaRecorder` plus Apple's `/usr/bin/avconvert` so you get fast-start Safari `.mp4` files with zero extra installs.
+- **Locked 60fps GPU capture:** Instead of throttling through CDP JPEG screencasts, Stagecut captures the live GPU-composited tab directly at `60fps` (`direct-gpu`) with a single hardware encoder, falling back automatically to `recordVideo` on stripped CI headless shells.
+- **Zero mid-take screenshot freezes:** Keyframes are timestamped during the take and extracted offline after recording stops so `page.screenshot()` never stalls live CSS or WebGL motion.
+- **Captions never cover buttons:** The stage reserves a dedicated `108px` bottom band outside the browser window so two-line captions never collide with footers or dialogs.
+- **Works out of the box on macOS:** Uses `ffmpeg` when installed, or Chrome's hardware `MediaRecorder` plus Apple's `/usr/bin/avconvert` so you get fast-start Safari `.mp4` files with zero extra installs.
 
 ---
 

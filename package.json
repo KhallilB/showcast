@@ -1,7 +1,7 @@
 {
-  "name": "walkthrough-studio",
+  "name": "stagecut",
   "version": "0.1.0",
-  "description": "Zero-dependency TypeScript toolkit and AI agent skill for recording crisp, captioned product walkthrough videos with Playwright.",
+  "description": "Zero-dependency TypeScript toolkit and AI agent skill for recording smooth 60fps product walkthrough videos with Playwright.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",

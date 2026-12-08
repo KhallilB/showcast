@@ -1,17 +1,17 @@
 ---
-name: walkthrough-studio
-description: "Record deterministic, zero-flicker product walkthrough videos (.webm, Safari .mp4, synced .vtt captions, and Markdown beat sheets) from real local web apps using Playwright and TypeScript. Use when asked to record a product demo, walkthrough video, feature tour, README or portfolio video, or Screen Studio-style browser recording."
+name: stagecut
+description: "Record deterministic, 60fps product walkthrough videos (.webm, Safari .mp4, synced .vtt captions, and Markdown beat sheets) from real local web apps using Playwright and TypeScript. Use when asked to record a product demo, walkthrough video, feature tour, README or portfolio video, or Screen Studio-style browser recording."
 metadata:
-  skill_id: walkthrough-studio
+  skill_id: stagecut
   auto_when:
     - demo-video-recording
     - product-walkthrough
   depends_on: []
 ---
 
-# Walkthrough Studio
+# Stagecut
 
-Use this skill to turn a real running web application into a crisp `1600×900` product walkthrough video with animated title/closing cards, smooth CSS camera pan/zoom, an SVG cursor with click ripples, a dedicated `108px` lower cinema caption bar that never overlaps UI, gentle S-curve background music, and frame-accurate `.vtt` captions.
+Use this skill to turn a real running web application into a smooth `60fps` `1600×900` product walkthrough video with animated title and closing cards, GPU-composited camera pan/zoom, an SVG cursor with click ripples, a dedicated `108px` lower cinema caption bar that never overlaps UI, S-curve background music, and frame-accurate `.vtt` captions.
 
 Read [references/director-rules.md](references/director-rules.md) before writing your recording script.
 
@@ -29,18 +29,18 @@ Read [references/director-rules.md](references/director-rules.md) before writing
   3. **Closing card (`~3.5s`):** Distinct headline and command or URL pill so looping video players never look duplicated.
 
 ### 3. Script the walkthrough with `createStudioStage`
-Import `createStudioStage` from `walkthrough-studio` (or directly from `src/index.ts` when working in a clone) and pass `chromium` from the project's `playwright` or `@playwright/test`:
+Import `createStudioStage` from `stagecut` (or directly from `src/index.ts` when working in a clone) and pass `chromium` from the project's `playwright` or `@playwright/test`:
 
 ```ts
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { createStudioStage } from 'walkthrough-studio';
+import { createStudioStage } from 'stagecut';
 
 const stage = await createStudioStage(chromium, {
   appUrl: `http://127.0.0.1:${port}/`,
   title: 'My App Walkthrough',
   urlLabel: `localhost:${port} · My App`,
-  audioPath: path.resolve('skills/walkthrough-studio/assets/city-sunshine-cc0.mp3'),
+  audioPath: path.resolve('skills/stagecut/assets/city-sunshine-cc0.mp3'),
   openingCard: {
     eyebrow: 'Local-first · TypeScript',
     title: 'My App',

@@ -10,7 +10,7 @@ function escapeHtml(value = ''): string {
 }
 
 /**
- * Builds the persistent outer Studio HTML shell hosting the target app inside an iframe.
+ * Builds the persistent Stagecut HTML shell hosting the target app inside an iframe.
  * Reserves a dedicated 108px lower cinema bar so 2-line captions never overlap application UI.
  */
 export function buildStudioHostHtml({
@@ -39,7 +39,7 @@ export function buildStudioHostHtml({
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Walkthrough Studio</title>
+  <title>Stagecut</title>
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -106,6 +106,7 @@ export function buildStudioHostHtml({
       transform-origin: 0 0;
       transition: transform 520ms cubic-bezier(0.25, 1, 0.5, 1);
       will-change: transform;
+      backface-visibility: hidden;
     }
     #studio-app-frame {
       width: 100%;
@@ -118,7 +119,7 @@ export function buildStudioHostHtml({
       position: fixed;
       left: 50%;
       bottom: 16px;
-      transform: translateX(-50%) translateY(6px);
+      transform: translate3d(-50%, 6px, 0);
       z-index: 99990;
       max-width: 82%;
       min-width: 480px;
@@ -132,13 +133,15 @@ export function buildStudioHostHtml({
       letter-spacing: -0.015em;
       text-align: center;
       opacity: 0;
+      will-change: transform, opacity;
+      backface-visibility: hidden;
       transition: opacity 260ms ease, transform 260ms cubic-bezier(0.25, 1, 0.5, 1);
       pointer-events: none;
       text-wrap: balance;
     }
     #studio-caption.visible {
       opacity: 1;
-      transform: translateX(-50%) translateY(0);
+      transform: translate3d(-50%, 0, 0);
     }
     #studio-cursor {
       position: fixed;
@@ -148,8 +151,10 @@ export function buildStudioHostHtml({
       height: 30px;
       z-index: 99999;
       pointer-events: none;
-      transform: translate(780px, 440px);
+      transform: translate3d(780px, 440px, 0);
       opacity: 0;
+      will-change: transform, opacity;
+      backface-visibility: hidden;
       transition: transform 400ms cubic-bezier(0.25, 1, 0.5, 1), opacity 220ms ease;
       filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.42));
     }
@@ -188,17 +193,20 @@ export function buildStudioHostHtml({
       opacity: 1;
       transform: scale(1);
       pointer-events: none;
+      will-change: transform, opacity;
+      backface-visibility: hidden;
       transition: opacity 640ms cubic-bezier(0.16, 1, 0.3, 1), transform 640ms cubic-bezier(0.16, 1, 0.3, 1);
     }
     #studio-card.hidden { opacity: 0; transform: scale(1.035); }
     @keyframes studio-card-rise {
-      0% { opacity: 0; transform: translateY(18px) scale(0.97); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
+      0% { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.97); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
     #studio-card .card-anim-1 { opacity: 0; animation: studio-card-rise 560ms cubic-bezier(0.16, 1, 0.3, 1) 120ms forwards; }
     #studio-card .card-anim-2 { opacity: 0; animation: studio-card-rise 640ms cubic-bezier(0.16, 1, 0.3, 1) 280ms forwards; }
     #studio-card .card-anim-3 { opacity: 0; animation: studio-card-rise 640ms cubic-bezier(0.16, 1, 0.3, 1) 460ms forwards; }
     #studio-card .card-anim-4 { opacity: 0; animation: studio-card-rise 560ms cubic-bezier(0.16, 1, 0.3, 1) 660ms forwards; }
+    body:not(.stage-ready) #studio-card [class*="card-anim-"] { animation-play-state: paused; }
     #studio-card .card-eyebrow {
       font: 600 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
       letter-spacing: 0.14em;
@@ -263,13 +271,49 @@ export function buildStudioHostHtml({
     const cameraState = { translateX: 0, translateY: 0, scale: 1 };
     const cameraEl = document.getElementById('studio-camera');
     const viewportEl = document.getElementById('studio-viewport');
+    const appFrameEl = document.getElementById('studio-app-frame');
     const captionEl = document.getElementById('studio-caption');
     const cursorEl = document.getElementById('studio-cursor');
     const cardEl = document.getElementById('studio-card');
     const urlPillEl = document.getElementById('studio-url-pill');
     const escapeText = (raw) => String(raw ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
-    window.__walkthroughStudio = {
+    const buildSCurve = (from, to, steps = 64) => {
+      const curve = new Float32Array(steps);
+      for (let i = 0; i < steps; i += 1) {
+        const progress = i / (steps - 1);
+        curve[i] = from + (to - from) * (0.5 * (1 - Math.cos(Math.PI * progress)));
+      }
+      return curve;
+    };
+
+    const bytesToBase64 = (bytes) => {
+      let binary = '';
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      }
+      return btoa(binary);
+    };
+
+    const createAudioGraph = async (audioUrl, targetGain) => {
+      const audioContext = new AudioContext({ sampleRate: 48000 });
+      const destination = audioContext.createMediaStreamDestination();
+      const masterGain = audioContext.createGain();
+      masterGain.gain.setValueAtTime(0.0, audioContext.currentTime);
+      masterGain.connect(destination);
+
+      const response = await fetch(audioUrl);
+      const decodedBuffer = await audioContext.decodeAudioData(await response.arrayBuffer());
+      const sourceNode = audioContext.createBufferSource();
+      sourceNode.buffer = decodedBuffer;
+      sourceNode.loop = true;
+      sourceNode.connect(masterGain);
+
+      return { audioContext, destination, masterGain, sourceNode, targetGain };
+    };
+
+    window.__stagecut = {
+      markStageReady() { document.body.classList.add('stage-ready'); },
       setUrl(label) { urlPillEl.textContent = label; },
       setCaption(text) {
         if (!text) { captionEl.classList.remove('visible'); return; }
@@ -288,7 +332,7 @@ export function buildStudioHostHtml({
       showCursor(visible) { cursorEl.classList.toggle('visible', Boolean(visible)); },
       moveCursor(x, y) {
         cursorEl.classList.add('visible');
-        cursorEl.style.transform = 'translate(' + Math.round(x) + 'px, ' + Math.round(y) + 'px)';
+        cursorEl.style.transform = 'translate3d(' + Math.round(x) + 'px, ' + Math.round(y) + 'px, 0)';
       },
       clickRipple(x, y) {
         const ripple = document.createElement('div');
@@ -303,7 +347,7 @@ export function buildStudioHostHtml({
         cameraState.translateY = translateY;
         cameraState.scale = scale;
         cameraEl.style.transform =
-          'translate(' + translateX.toFixed(1) + 'px, ' + translateY.toFixed(1) + 'px) scale(' + scale + ')';
+          'translate3d(' + translateX.toFixed(1) + 'px, ' + translateY.toFixed(1) + 'px, 0) scale(' + scale + ')';
       },
       getCameraAndViewport() {
         const rect = viewportEl.getBoundingClientRect();
@@ -316,33 +360,143 @@ export function buildStudioHostHtml({
         cameraState.translateX = 0;
         cameraState.translateY = 0;
         cameraState.scale = 1;
-        cameraEl.style.transform = 'translate(0px, 0px) scale(1)';
+        cameraEl.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
+      },
+      async startDirectCapture({
+        width,
+        height,
+        fps = 60,
+        audioUrl = '',
+        audioGain = 0.16,
+        videoBitsPerSecond = 4500000,
+      }) {
+        if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') {
+          return { supported: false, reason: 'getDisplayMedia unavailable' };
+        }
+
+        await new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        );
+
+        let displayStream;
+        try {
+          displayStream = await Promise.race([
+            navigator.mediaDevices.getDisplayMedia({
+              video: {
+                width: { ideal: width, max: width },
+                height: { ideal: height, max: height },
+                frameRate: { ideal: fps, max: fps },
+              },
+              audio: false,
+              preferCurrentTab: true,
+            }),
+            new Promise((_, reject) =>
+              setTimeout(() => reject(new Error('Direct tab capture timed out')), 2200),
+            ),
+          ]);
+        } catch (error) {
+          return { supported: false, reason: String(error) };
+        }
+
+        const tracks = [...displayStream.getVideoTracks()];
+        let audioGraph = null;
+        if (audioUrl) {
+          try {
+            audioGraph = await createAudioGraph(audioUrl, audioGain);
+            tracks.push(...audioGraph.destination.stream.getAudioTracks());
+          } catch (error) {
+            for (const track of displayStream.getTracks()) track.stop();
+            return { supported: false, reason: String(error) };
+          }
+        }
+
+        const mimeCandidates = audioGraph
+          ? [
+              'video/mp4;codecs=avc1.64002A,mp4a.40.2',
+              'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+              'video/webm;codecs=vp9,opus',
+              'video/webm',
+            ]
+          : [
+              'video/mp4;codecs=avc1.64002A',
+              'video/mp4;codecs=avc1.42E01E',
+              'video/webm;codecs=vp9',
+              'video/webm',
+            ];
+        const selectedMime = mimeCandidates.find((mime) => MediaRecorder.isTypeSupported(mime));
+        if (!selectedMime) {
+          for (const track of displayStream.getTracks()) track.stop();
+          if (audioGraph) await audioGraph.audioContext.close();
+          return { supported: false, reason: 'No supported MediaRecorder video mimeType' };
+        }
+
+        const recorder = new MediaRecorder(new MediaStream(tracks), {
+          mimeType: selectedMime,
+          videoBitsPerSecond,
+          ...(audioGraph ? { audioBitsPerSecond: 160000 } : {}),
+        });
+        const chunks = [];
+        recorder.ondataavailable = (event) => {
+          if (event.data.size > 0) chunks.push(event.data);
+        };
+        const stopped = new Promise((resolve) => {
+          recorder.onstop = resolve;
+        });
+
+        recorder.start(1000);
+        if (audioGraph) {
+          const startTime = audioGraph.audioContext.currentTime + 0.08;
+          audioGraph.masterGain.gain.setValueCurveAtTime(
+            buildSCurve(0.0, audioGain),
+            startTime,
+            3.5,
+          );
+          audioGraph.sourceNode.start(startTime);
+          window.__studioAudio = audioGraph;
+        }
+
+        document.body.classList.add('stage-ready');
+        window.__studioDirectCapture = { displayStream, recorder, chunks, stopped, selectedMime };
+        return { supported: true, mimeType: selectedMime };
+      },
+      async stopDirectCapture() {
+        const capture = window.__studioDirectCapture;
+        if (!capture) return { byteLength: 0, mimeType: '' };
+
+        capture.recorder.stop();
+        await capture.stopped;
+        for (const track of capture.displayStream.getTracks()) track.stop();
+
+        const activeAudio = window.__studioAudio;
+        if (activeAudio) {
+          try { activeAudio.sourceNode.stop(); } catch {}
+          await activeAudio.audioContext.close().catch(() => {});
+          window.__studioAudio = null;
+        }
+
+        appFrameEl.src = 'about:blank';
+        const recordedBlob = new Blob(capture.chunks, { type: capture.selectedMime });
+        window.__studioRecordedBlob = recordedBlob;
+        window.__studioDirectCapture = null;
+        return { byteLength: recordedBlob.size, mimeType: capture.selectedMime };
+      },
+      async readDirectCaptureChunk(offset, length) {
+        const blob = window.__studioRecordedBlob;
+        if (!blob) return '';
+        const slice = blob.slice(offset, offset + length);
+        const bytes = new Uint8Array(await slice.arrayBuffer());
+        return bytesToBase64(bytes);
       },
       async startAudio(audioUrl, targetGain = 0.16) {
-        const audioContext = new AudioContext({ sampleRate: 48000 });
-        const destination = audioContext.createMediaStreamDestination();
-        const masterGain = audioContext.createGain();
-        const buildSCurve = (from, to, steps = 64) => {
-          const curve = new Float32Array(steps);
-          for (let i = 0; i < steps; i += 1) {
-            const progress = i / (steps - 1);
-            curve[i] = from + (to - from) * (0.5 * (1 - Math.cos(Math.PI * progress)));
-          }
-          return curve;
-        };
-        const startTime = audioContext.currentTime + 0.15;
-        masterGain.gain.setValueAtTime(0.0, audioContext.currentTime);
-        masterGain.gain.setValueCurveAtTime(buildSCurve(0.0, targetGain), startTime, 3.5);
-        masterGain.connect(destination);
+        const audioGraph = await createAudioGraph(audioUrl, targetGain);
+        const startTime = audioGraph.audioContext.currentTime + 0.15;
+        audioGraph.masterGain.gain.setValueCurveAtTime(
+          buildSCurve(0.0, targetGain),
+          startTime,
+          3.5,
+        );
 
-        const response = await fetch(audioUrl);
-        const decodedBuffer = await audioContext.decodeAudioData(await response.arrayBuffer());
-        const sourceNode = audioContext.createBufferSource();
-        sourceNode.buffer = decodedBuffer;
-        sourceNode.loop = true;
-        sourceNode.connect(masterGain);
-
-        const recorder = new MediaRecorder(destination.stream, {
+        const recorder = new MediaRecorder(audioGraph.destination.stream, {
           mimeType: 'audio/webm;codecs=opus',
           audioBitsPerSecond: 160000,
         });
@@ -350,8 +504,9 @@ export function buildStudioHostHtml({
         recorder.ondataavailable = (event) => { if (event.data.size > 0) chunks.push(event.data); };
         const stopped = new Promise((resolve) => { recorder.onstop = resolve; });
         recorder.start(500);
-        sourceNode.start(startTime);
-        window.__studioAudio = { audioContext, masterGain, sourceNode, recorder, chunks, stopped, buildSCurve, targetGain };
+        audioGraph.sourceNode.start(startTime);
+        document.body.classList.add('stage-ready');
+        window.__studioAudio = { ...audioGraph, recorder, chunks, stopped };
       },
       fadeOutAudio(durationSeconds = 3.5) {
         const activeAudio = window.__studioAudio;
@@ -364,24 +519,21 @@ export function buildStudioHostHtml({
         activeAudio.masterGain.gain.cancelScheduledValues(now);
         activeAudio.masterGain.gain.setValueAtTime(currentLevel, now);
         activeAudio.masterGain.gain.setValueCurveAtTime(
-          activeAudio.buildSCurve(currentLevel, 0.0),
+          buildSCurve(currentLevel, 0.0),
           now + 0.02,
           durationSeconds,
         );
       },
       async stopAudio() {
         const activeAudio = window.__studioAudio;
-        if (!activeAudio) return '';
+        if (!activeAudio || !activeAudio.recorder) return '';
         activeAudio.recorder.stop();
         await activeAudio.stopped;
         try { activeAudio.sourceNode.stop(); } catch {}
         await activeAudio.audioContext.close();
+        window.__studioAudio = null;
         const bytes = new Uint8Array(await new Blob(activeAudio.chunks, { type: 'audio/webm' }).arrayBuffer());
-        let binary = '';
-        for (let offset = 0; offset < bytes.length; offset += 0x8000) {
-          binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
-        }
-        return btoa(binary);
+        return bytesToBase64(bytes);
       },
     };
   </script>

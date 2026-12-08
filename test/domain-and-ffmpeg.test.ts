@@ -93,7 +93,11 @@ test('buildStudioHostHtml escapes HTML entities and reserves the 108px lower cap
     },
   });
 
+  assert.match(html, /<title>Stagecut<\/title>/);
   assert.match(html, /padding:\s*16px 20px 108px/);
+  assert.match(html, /backface-visibility:\s*hidden/);
+  assert.match(html, /window\.__stagecut\s*=/);
+  assert.match(html, /startDirectCapture\(/);
   assert.match(html, /id="studio-app-frame" src="http:\/\/127\.0\.0\.1:4173\/"/);
   assert.match(html, /Coastal &lt;Almanac&gt;/);
   assert.doesNotMatch(html, /Coastal <Almanac>/);

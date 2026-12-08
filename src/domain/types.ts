@@ -1,3 +1,5 @@
+export type CaptureMode = 'direct-gpu' | 'screencast-fallback';
+
 export interface BoundingBox {
   x: number;
   y: number;
@@ -22,6 +24,11 @@ export interface NarrationCue {
   beginMs: number;
   endMs: number;
   text: string;
+}
+
+export interface PendingKeyframe {
+  filePath: string;
+  timestampMs: number;
 }
 
 export interface OpeningCardContent {
@@ -54,6 +61,26 @@ export interface StudioHostHtmlOptions {
   theme?: StudioTheme;
 }
 
+export interface DirectCaptureStartOptions {
+  width: number;
+  height: number;
+  fps?: number;
+  audioUrl?: string;
+  audioGain?: number;
+  videoBitsPerSecond?: number;
+}
+
+export interface DirectCaptureStartResult {
+  supported: boolean;
+  mimeType?: string;
+  reason?: string;
+}
+
+export interface DirectCaptureStopResult {
+  byteLength: number;
+  mimeType: string;
+}
+
 export interface ScriptMarkdownOptions {
   title: string;
   width: number;
@@ -78,5 +105,6 @@ export interface RecordingResult {
   mp4Bytes: number;
   durationSec: number;
   cuesCount: number;
+  captureMode: CaptureMode;
   errors: string[];
 }

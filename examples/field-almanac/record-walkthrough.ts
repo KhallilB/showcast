@@ -6,12 +6,9 @@ import { startStaticBookServer } from './serve-book.ts';
 
 const exampleDir = import.meta.dirname;
 const repoRoot = path.resolve(exampleDir, '../..');
-const outputDir = process.env.WALKTHROUGH_OUT_DIR ?? path.join(exampleDir, 'output');
+const outputDir = process.env.STAGECUT_OUT_DIR ?? path.join(exampleDir, 'output');
 const keyframeDir = path.join(outputDir, 'keyframes');
-const audioTrackPath = path.join(
-  repoRoot,
-  'skills/walkthrough-studio/assets/city-sunshine-cc0.mp3',
-);
+const audioTrackPath = path.join(repoRoot, 'skills/stagecut/assets/city-sunshine-cc0.mp3');
 
 async function readBookTargets(stage: Awaited<ReturnType<typeof createStudioStage>>) {
   const frame = stage.appFrame();
@@ -33,7 +30,7 @@ async function main() {
       urlLabel: `localhost:${port} · Coastal Field Almanac`,
       audioPath: audioTrackPath,
       openingCard: {
-        eyebrow: 'Walkthrough Studio · Playwright + TypeScript',
+        eyebrow: 'Stagecut · 60fps Playwright + TypeScript',
         title: 'The Coastal Almanac',
         subtitle:
           'An interactive 3D lighthouse keeper handbook drawn in procedural Three.js and canvas.',
@@ -178,7 +175,7 @@ async function main() {
       eyebrow: 'Zero runtime dependencies · TypeScript · Installable Agent Skill',
       leadIn: 'Point your coding agent at any local web app and ship a verified walkthrough.',
       title: 'Record real apps in code.',
-      command: 'npx skills add KhallilB/walkthrough-studio',
+      command: 'npx skills add KhallilB/stagecut',
       keyframePath: path.join(keyframeDir, '10-closing-card.png'),
     });
 
