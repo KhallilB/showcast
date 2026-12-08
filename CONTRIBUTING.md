@@ -1,6 +1,6 @@
-# Contributing to Stagecut
+# Contributing to Showcast
 
-Thanks for helping improve Stagecut. Keeping the core small and zero-dependency makes it reliable across projects and AI coding agents.
+Thanks for helping improve Showcast. Keeping the core small and zero-dependency makes it reliable across projects and AI coding agents.
 
 ## Local Workflow
 
@@ -25,4 +25,4 @@ npm run check
 - **Zero runtime dependencies:** Keep `"dependencies": {}` in `package.json`. Put test, build, and example-only packages in `"devDependencies"`.
 - **Pure domain core:** Files in `src/domain/` cannot import `node:*`, `playwright`, or `src/runtime/`. Biome checks this automatically during `npm run lint`.
 - **Clean TypeScript & comments:** Use descriptive variable names and keep files focused. Add a short 1–3 line comment only when a constraint or browser quirk isn't obvious from the code itself.
-- **Skill parity:** When adding or changing a `StudioStage` method, update `docs/usage-guide.md` and `skills/stagecut/SKILL.md` in the same change.
+- **Skill parity:** When adding or changing a `StudioStage` method, update `docs/usage-guide.md` and `skills/showcast/SKILL.md` in the same change.

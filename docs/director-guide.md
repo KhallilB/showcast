@@ -30,5 +30,5 @@ if (articleBox) {
 Pass a `keyframePath` to every `stage.narrate()` call so each beat extracts a PNG still into `keyframes/` after the take finishes (with zero mid-recording screenshot stalls). Always inspect those stills after your first take:
 
 1. **Check the lower cinema bar:** Confirm no dropdown or modal extends outside the rounded window frame, and verify captions sit cleanly in the dark bottom band.
-2. **Check `result.errors`:** Stagecut records every uncaught `pageerror` and `console.error` from your app. Fix real app errors instead of hiding them.
+2. **Check `result.errors`:** Showcast records every uncaught `pageerror` and `console.error` from your app. Fix real app errors instead of hiding them.
 3. **Check mid-transition timing:** If a keyframe catches a half-faded modal or an empty loading skeleton, add `250–400 ms` of settle time before `narrate()` and re-run the script.

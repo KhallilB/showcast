@@ -1,15 +1,15 @@
 ---
-name: stagecut
+name: showcast
 description: "Record deterministic, 60fps product walkthrough videos (.webm, Safari .mp4, synced .vtt captions, and Markdown beat sheets) from real local web apps using Playwright and TypeScript. Use when asked to record a product demo, walkthrough video, feature tour, README or portfolio video, or Screen Studio-style browser recording."
 metadata:
-  skill_id: stagecut
+  skill_id: showcast
   auto_when:
     - demo-video-recording
     - product-walkthrough
   depends_on: []
 ---
 
-# Stagecut
+# Showcast
 
 Use this skill to turn a real running web application into a smooth `60fps` `1600×900` product walkthrough video with animated title and closing cards, GPU-composited camera pan/zoom, an SVG cursor with click ripples, a dedicated `108px` lower cinema caption bar that never overlaps UI, S-curve background music, and frame-accurate `.vtt` captions.
 
@@ -29,18 +29,18 @@ Read [references/director-rules.md](references/director-rules.md) before writing
   3. **Closing card (`~3.5s`):** Distinct headline and command or URL pill so looping video players never look duplicated.
 
 ### 3. Script the walkthrough with `createStudioStage`
-Import `createStudioStage` from `stagecut` (or directly from `src/index.ts` when working in a clone) and pass `chromium` from the project's `playwright` or `@playwright/test`:
+Import `createStudioStage` from `showcast` (or directly from `src/index.ts` when working in a clone) and pass `chromium` from the project's `playwright` or `@playwright/test`:
 
 ```ts
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { createStudioStage } from 'stagecut';
+import { createStudioStage } from 'showcast';
 
 const stage = await createStudioStage(chromium, {
   appUrl: `http://127.0.0.1:${port}/`,
   title: 'My App Walkthrough',
   urlLabel: `localhost:${port} · My App`,
-  audioPath: path.resolve('skills/stagecut/assets/city-sunshine-cc0.mp3'),
+  audioPath: path.resolve('skills/showcast/assets/city-sunshine-cc0.mp3'),
   openingCard: {
     eyebrow: 'Local-first · TypeScript',
     title: 'My App',

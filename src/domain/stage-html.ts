@@ -10,7 +10,7 @@ function escapeHtml(value = ''): string {
 }
 
 /**
- * Builds the persistent Stagecut HTML shell hosting the target app inside an iframe.
+ * Builds the persistent Showcast HTML shell hosting the target app inside an iframe.
  * Reserves a dedicated 108px lower cinema bar so 2-line captions never overlap application UI.
  */
 export function buildStudioHostHtml({
@@ -39,7 +39,7 @@ export function buildStudioHostHtml({
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Stagecut</title>
+  <title>Showcast</title>
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -312,7 +312,7 @@ export function buildStudioHostHtml({
       return { audioContext, destination, masterGain, sourceNode, targetGain };
     };
 
-    window.__stagecut = {
+    window.__showcast = {
       markStageReady() { document.body.classList.add('stage-ready'); },
       setUrl(label) { urlPillEl.textContent = label; },
       setCaption(text) {

@@ -1,5 +1,5 @@
 {
-  "name": "stagecut",
+  "name": "showcast",
   "version": "0.1.0",
   "description": "Zero-dependency TypeScript toolkit and AI agent skill for recording smooth 60fps product walkthrough videos with Playwright.",
   "license": "MIT",

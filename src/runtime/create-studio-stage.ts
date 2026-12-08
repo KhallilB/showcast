@@ -35,7 +35,7 @@ import { encodeRecordingOutputs, finalizeDirectCaptureOutputs } from './muxer.ts
 
 declare global {
   interface Window {
-    __stagecut: {
+    __showcast: {
       markStageReady(): void;
       setUrl(label: string): void;
       setCaption(text: string): void;
@@ -168,13 +168,13 @@ export async function createStudioStage(
     throw new Error('createStudioStage requires a non-empty appUrl.');
   }
 
-  const tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'stagecut-'));
+  const tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'showcast-'));
   const rawVideoDirectory = path.join(tempDirectory, 'raw-video');
   fs.mkdirSync(rawVideoDirectory, { recursive: true });
 
   const appOrigin = new URL(appUrl).origin;
-  const studioShellUrl = `${appOrigin}/__stagecut`;
-  const studioAudioUrl = `${appOrigin}/__stagecut-audio/track.mp3`;
+  const studioShellUrl = `${appOrigin}/__showcast`;
+  const studioAudioUrl = `${appOrigin}/__showcast-audio/track.mp3`;
   const hasAudioTrack = Boolean(audioPath && fs.existsSync(audioPath));
 
   // Enables hardware Metal/ANGLE WebGL and zero-prompt 60fps current-tab capture in headless mode.
@@ -247,7 +247,7 @@ export async function createStudioStage(
   let recordingStartMs = Date.now();
 
   const directStart = await activeSession.page.evaluate(
-    (captureConfig) => window.__stagecut.startDirectCapture(captureConfig),
+    (captureConfig) => window.__showcast.startDirectCapture(captureConfig),
     {
       width,
       height,
@@ -268,11 +268,11 @@ export async function createStudioStage(
     activeSession = await openStageContext(true);
     if (hasAudioTrack) {
       await activeSession.page.evaluate(
-        ({ url, gain }) => window.__stagecut.startAudio(url, gain),
+        ({ url, gain }) => window.__showcast.startAudio(url, gain),
         { url: studioAudioUrl, gain: audioGain },
       );
     } else {
-      await activeSession.page.evaluate(() => window.__stagecut.markStageReady());
+      await activeSession.page.evaluate(() => window.__showcast.markStageReady());
     }
   }
 
@@ -303,9 +303,9 @@ export async function createStudioStage(
     y: number,
     { pauseBeforeMs = 360, pauseAfterMs = 320 }: ClickOptions = {},
   ) => {
-    await page.evaluate((point) => window.__stagecut.moveCursor(point.x, point.y), { x, y });
+    await page.evaluate((point) => window.__showcast.moveCursor(point.x, point.y), { x, y });
     await sleep(pauseBeforeMs);
-    await page.evaluate((point) => window.__stagecut.clickRipple(point.x, point.y), { x, y });
+    await page.evaluate((point) => window.__showcast.clickRipple(point.x, point.y), { x, y });
     await page.mouse.click(x, y);
     await sleep(pauseAfterMs);
   };
@@ -313,7 +313,7 @@ export async function createStudioStage(
   // Converts inner-iframe coordinates into outer Studio viewport coordinates under the active camera zoom.
   const clickInAppAt = async (appX: number, appY: number, options?: ClickOptions) => {
     const { viewport, camera } = await page.evaluate(() =>
-      window.__stagecut.getCameraAndViewport(),
+      window.__showcast.getCameraAndViewport(),
     );
     const pageX = viewport.left + camera.translateX + appX * camera.scale;
     const pageY = viewport.top + camera.translateY + appY * camera.scale;
@@ -333,13 +333,13 @@ export async function createStudioStage(
     clickAt,
     clickInAppAt,
     setUrl: (label: string) =>
-      page.evaluate((nextLabel) => window.__stagecut.setUrl(nextLabel), label),
+      page.evaluate((nextLabel) => window.__showcast.setUrl(nextLabel), label),
     hideCard: async (waitMs = 540) => {
-      await page.evaluate(() => window.__stagecut.hideCard());
+      await page.evaluate(() => window.__showcast.hideCard());
       await sleep(waitMs);
     },
     zoomReset: async (waitMs = 500) => {
-      await page.evaluate(() => window.__stagecut.resetCamera());
+      await page.evaluate(() => window.__showcast.resetCamera());
       await sleep(waitMs);
     },
     zoomTo: async (target: Locator | BoundingBox, scale = 1.6, waitMs = 540) => {
@@ -347,18 +347,18 @@ export async function createStudioStage(
       if (!targetBox) return null;
 
       const { viewport, camera } = await page.evaluate(() =>
-        window.__stagecut.getCameraAndViewport(),
+        window.__showcast.getCameraAndViewport(),
       );
       const nextCamera = computeZoomTransform(targetBox, viewport, camera, scale);
       await page.evaluate(
-        (next) => window.__stagecut.applyCamera(next.translateX, next.translateY, next.scale),
+        (next) => window.__showcast.applyCamera(next.translateX, next.translateY, next.scale),
         nextCamera,
       );
       await sleep(waitMs);
       return targetBox;
     },
     moveCursor: async (x: number, y: number, waitMs = 380) => {
-      await page.evaluate((point) => window.__stagecut.moveCursor(point.x, point.y), { x, y });
+      await page.evaluate((point) => window.__showcast.moveCursor(point.x, point.y), { x, y });
       await sleep(waitMs);
     },
     glideAndClick: async (
@@ -371,12 +371,12 @@ export async function createStudioStage(
       }
       const centerX = box.x + box.width / 2;
       const centerY = box.y + box.height / 2;
-      await page.evaluate((point) => window.__stagecut.moveCursor(point.x, point.y), {
+      await page.evaluate((point) => window.__showcast.moveCursor(point.x, point.y), {
         x: centerX,
         y: centerY,
       });
       await sleep(pauseBeforeMs);
-      await page.evaluate((point) => window.__stagecut.clickRipple(point.x, point.y), {
+      await page.evaluate((point) => window.__showcast.clickRipple(point.x, point.y), {
         x: centerX,
         y: centerY,
       });
@@ -393,7 +393,7 @@ export async function createStudioStage(
       { keyframePath = null, settleMs = 240 }: NarrateOptions = {},
     ) => {
       const beginMs = Date.now() - recordingStartMs;
-      await page.evaluate((captionText) => window.__stagecut.setCaption(captionText), text);
+      await page.evaluate((captionText) => window.__showcast.setCaption(captionText), text);
       if (keyframePath) {
         const waitBeforeShot = Math.min(settleMs, holdMs);
         await sleep(waitBeforeShot);
@@ -415,10 +415,10 @@ export async function createStudioStage(
     }: ClosingCardContent) => {
       await page.evaluate(
         (card) => {
-          window.__stagecut.showCursor(false);
-          window.__stagecut.setCaption('');
-          window.__stagecut.fadeOutAudio(card.fadeSeconds);
-          window.__stagecut.showClosingCard(
+          window.__showcast.showCursor(false);
+          window.__showcast.setCaption('');
+          window.__showcast.fadeOutAudio(card.fadeSeconds);
+          window.__showcast.showClosingCard(
             card.eyebrow,
             card.leadIn,
             card.cardTitle,
@@ -456,7 +456,7 @@ export async function createStudioStage(
 
       try {
         if (captureMode === 'direct-gpu') {
-          const directStop = await page.evaluate(() => window.__stagecut.stopDirectCapture());
+          const directStop = await page.evaluate(() => window.__showcast.stopDirectCapture());
           const rawExtension = directStop.mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
           const rawDirectPath = path.join(tempDirectory, `direct-raw.${rawExtension}`);
 
@@ -464,7 +464,7 @@ export async function createStudioStage(
           try {
             for (let offset = 0; offset < directStop.byteLength; offset += DIRECT_CHUNK_BYTES) {
               const chunkBase64 = await page.evaluate(
-                ({ start, length }) => window.__stagecut.readDirectCaptureChunk(start, length),
+                ({ start, length }) => window.__showcast.readDirectCaptureChunk(start, length),
                 { start: offset, length: DIRECT_CHUNK_BYTES },
               );
               if (chunkBase64) {
@@ -488,7 +488,7 @@ export async function createStudioStage(
             videoBitsPerSecond: targetBitrate,
           });
         } else {
-          const audioBase64 = await page.evaluate(() => window.__stagecut.stopAudio());
+          const audioBase64 = await page.evaluate(() => window.__showcast.stopAudio());
           const recordedVideo = page.video();
           if (!recordedVideo) {
             throw new Error('Playwright video recording handle was missing on context close.');

@@ -1,6 +1,6 @@
 # Usage Guide
 
-You drive Stagecut from a normal TypeScript file using Playwright. Your app runs unmodified inside a `1600×900` window while you call helpers for camera zoom, cursor movement, captions, and `60fps` recording.
+You drive Showcast from a normal TypeScript file using Playwright. Your app runs unmodified inside a `1600×900` window while you call helpers for camera zoom, cursor movement, captions, and `60fps` recording.
 
 ## Minimal Recording Script
 
@@ -9,7 +9,7 @@ Start your local server, open a stage, walk through your UI inside `stage.app`, 
 ```ts
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { createStudioStage } from 'stagecut';
+import { createStudioStage } from 'showcast';
 
 const outDir = path.resolve('demo-output');
 
@@ -103,7 +103,7 @@ Your app runs inside an `<iframe>` so camera zooms and cursor overlays never col
 
 ## Mocking API Routes Deterministically
 
-Pass `onRoute` to stub backend responses while keeping Stagecut's automatic CSP/`X-Frame-Options` iframe header stripping intact. Return `true` when you handle a route, or `false` to let the request continue normally:
+Pass `onRoute` to stub backend responses while keeping Showcast's automatic CSP/`X-Frame-Options` iframe header stripping intact. Return `true` when you handle a route, or `false` to let the request continue normally:
 
 ```ts
 const stage = await createStudioStage(chromium, {

@@ -329,7 +329,7 @@ async function postProcessDirectMasterInChromium({
       if (audioContext) await audioContext.close();
 
       const blob = new Blob(chunks, { type: selectedMime });
-      (window as unknown as Record<string, Blob>).__stagecutTranscodedBlob = blob;
+      (window as unknown as Record<string, Blob>).__showcastTranscodedBlob = blob;
       return { byteLength: blob.size };
     },
     {
@@ -343,7 +343,7 @@ async function postProcessDirectMasterInChromium({
     const rawMp4Path = path.join(tempDirectory, 'transcoded-raw.mp4');
     await streamPageBlobToFile(
       postPage,
-      '__stagecutTranscodedBlob',
+      '__showcastTranscodedBlob',
       transcodeMeta.byteLength,
       rawMp4Path,
     );
@@ -351,7 +351,7 @@ async function postProcessDirectMasterInChromium({
   } else {
     await streamPageBlobToFile(
       postPage,
-      '__stagecutTranscodedBlob',
+      '__showcastTranscodedBlob',
       transcodeMeta.byteLength,
       secondaryOutputPath,
     );
@@ -634,11 +634,11 @@ async function encodeWithChromiumMediaRecorder({
       if (audioContext) await audioContext.close();
 
       const store = window as unknown as Record<string, Blob>;
-      store.__stagecutFallbackWebm = new Blob(webmChunks, { type: webmMime });
-      store.__stagecutFallbackMp4 = new Blob(mp4Chunks, { type: mp4Mime });
+      store.__showcastFallbackWebm = new Blob(webmChunks, { type: webmMime });
+      store.__showcastFallbackMp4 = new Blob(mp4Chunks, { type: mp4Mime });
       return {
-        webmByteLength: store.__stagecutFallbackWebm.size,
-        mp4ByteLength: store.__stagecutFallbackMp4.size,
+        webmByteLength: store.__showcastFallbackWebm.size,
+        mp4ByteLength: store.__showcastFallbackMp4.size,
       };
     },
     { hasAudio: Boolean(audioBuffer), targetBitrate: videoBitsPerSecond },
@@ -646,14 +646,14 @@ async function encodeWithChromiumMediaRecorder({
 
   await streamPageBlobToFile(
     muxPage,
-    '__stagecutFallbackWebm',
+    '__showcastFallbackWebm',
     encodedStreams.webmByteLength,
     webmOutputPath,
   );
   const unoptimizedMp4Path = path.join(tempDirectory, 'unoptimized.mp4');
   await streamPageBlobToFile(
     muxPage,
-    '__stagecutFallbackMp4',
+    '__showcastFallbackMp4',
     encodedStreams.mp4ByteLength,
     unoptimizedMp4Path,
   );

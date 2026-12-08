@@ -1,4 +1,4 @@
-# Director Rules for Stagecut
+# Director Rules for Showcast
 
 Follow these rules on every recording so your walkthrough reads like a calm, human-directed product tour rather than a frantic bot run.
 
