@@ -14,9 +14,11 @@ import type {
 import { computeZoomTransform } from '../domain/camera.ts';
 import { renderScriptMarkdown, renderWebVtt } from '../domain/captions.ts';
 import { stripFrameBlockingHeaders } from '../domain/headers.ts';
+import { resolvePacingSpeed, resolveStageLayout, scaleDurationMs } from '../domain/presets.ts';
 import { buildStudioHostHtml } from '../domain/stage-html.ts';
 import type {
   BoundingBox,
+  BreakpointInput,
   CameraState,
   CaptureMode,
   ClosingCardContent,
@@ -26,8 +28,11 @@ import type {
   FinishRecordingOptions,
   NarrationCue,
   OpeningCardContent,
+  PacingPreset,
   PendingKeyframe,
   RecordingResult,
+  ResolutionPreset,
+  StageLayout,
   StudioTheme,
   ViewportBounds,
 } from '../domain/types.ts';
@@ -66,9 +71,13 @@ export interface StudioStageOptions {
   appUrl: string;
   title?: string;
   urlLabel?: string;
+  resolution?: ResolutionPreset;
   width?: number;
   height?: number;
+  breakpoint?: BreakpointInput;
   fps?: number;
+  pace?: PacingPreset;
+  speed?: number;
   deviceScaleFactor?: number;
   videoBitsPerSecond?: number;
   audioPath?: string | null;
@@ -93,10 +102,13 @@ export interface StudioStage {
   context: BrowserContext;
   app: FrameLocator;
   appFrame: () => Frame | null;
+  layout: StageLayout;
+  speed: number;
   captureMode: CaptureMode;
   cues: NarrationCue[];
   errors: string[];
   sleep: (milliseconds: number) => Promise<void>;
+  rawSleep: (milliseconds: number) => Promise<void>;
   captureKeyframe: (filePath: string) => Promise<void>;
   setUrl: (label: string) => Promise<void>;
   hideCard: (waitMs?: number) => Promise<void>;
@@ -152,11 +164,15 @@ export async function createStudioStage(
     appUrl,
     title = 'Product Walkthrough',
     urlLabel = appUrl,
-    width = 1600,
-    height = 900,
+    resolution,
+    width,
+    height,
+    breakpoint,
     fps = 60,
-    deviceScaleFactor = 2,
-    videoBitsPerSecond = 4_500_000,
+    pace = 'normal',
+    speed,
+    deviceScaleFactor,
+    videoBitsPerSecond,
     audioPath = null,
     audioGain = 0.16,
     openingCard = null,
@@ -168,6 +184,17 @@ export async function createStudioStage(
     throw new Error('createStudioStage requires a non-empty appUrl.');
   }
 
+  const layout = resolveStageLayout({
+    resolution,
+    width,
+    height,
+    breakpoint,
+    fps,
+    deviceScaleFactor,
+    videoBitsPerSecond,
+  });
+  const resolvedSpeed = resolvePacingSpeed(pace, speed);
+
   const tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'showcast-'));
   const rawVideoDirectory = path.join(tempDirectory, 'raw-video');
   fs.mkdirSync(rawVideoDirectory, { recursive: true });
@@ -177,7 +204,7 @@ export async function createStudioStage(
   const studioAudioUrl = `${appOrigin}/__showcast-audio/track.mp3`;
   const hasAudioTrack = Boolean(audioPath && fs.existsSync(audioPath));
 
-  // Enables hardware Metal/ANGLE WebGL and zero-prompt 60fps current-tab capture in headless mode.
+  // Enables hardware Metal/ANGLE WebGL and zero-prompt current-tab capture in headless mode.
   const launchArgs = [
     '--autoplay-policy=no-user-gesture-required',
     '--auto-accept-this-tab-capture',
@@ -191,10 +218,15 @@ export async function createStudioStage(
 
   const openStageContext = async (enableRecordVideo: boolean) => {
     const nextContext = await browser.newContext({
-      viewport: { width, height },
-      deviceScaleFactor,
+      viewport: { width: layout.canvasWidth, height: layout.canvasHeight },
+      deviceScaleFactor: layout.deviceScaleFactor,
       ...(enableRecordVideo
-        ? { recordVideo: { dir: rawVideoDirectory, size: { width, height } } }
+        ? {
+            recordVideo: {
+              dir: rawVideoDirectory,
+              size: { width: layout.canvasWidth, height: layout.canvasHeight },
+            },
+          }
         : {}),
     });
 
@@ -214,7 +246,14 @@ export async function createStudioStage(
         return route.fulfill({
           status: 200,
           contentType: 'text/html; charset=utf-8',
-          body: buildStudioHostHtml({ appUrl, urlLabel, openingCard, theme }),
+          body: buildStudioHostHtml({
+            appUrl,
+            urlLabel,
+            openingCard,
+            theme,
+            layout,
+            speed: resolvedSpeed,
+          }),
         });
       }
 
@@ -249,12 +288,12 @@ export async function createStudioStage(
   const directStart = await activeSession.page.evaluate(
     (captureConfig) => window.__showcast.startDirectCapture(captureConfig),
     {
-      width,
-      height,
-      fps,
+      width: layout.canvasWidth,
+      height: layout.canvasHeight,
+      fps: layout.fps,
       audioUrl: hasAudioTrack ? studioAudioUrl : '',
       audioGain,
-      videoBitsPerSecond,
+      videoBitsPerSecond: layout.videoBitsPerSecond,
     },
   );
 
@@ -279,13 +318,14 @@ export async function createStudioStage(
   const { context, page, errors } = activeSession;
   const cues: NarrationCue[] = [];
   const pendingKeyframes: PendingKeyframe[] = [];
-  const sleep = (milliseconds: number) =>
-    new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
+  const rawSleep = (milliseconds: number) =>
+    new Promise<void>((resolve) => setTimeout(resolve, Math.max(0, milliseconds)));
+  const sleep = (milliseconds: number) => rawSleep(scaleDurationMs(milliseconds, resolvedSpeed));
 
   const app = page.frameLocator('#studio-app-frame');
   const appFrame = () => page.frames().find((frame) => frame !== page.mainFrame()) ?? null;
 
-  // Queues keyframes for post-take extraction in direct-gpu mode so screenshots never stall live 60fps capture.
+  // Queues keyframes for post-take extraction in direct-gpu mode so screenshots never stall live capture.
   const captureKeyframe = async (filePath: string) => {
     if (captureMode === 'direct-gpu') {
       pendingKeyframes.push({
@@ -310,13 +350,14 @@ export async function createStudioStage(
     await sleep(pauseAfterMs);
   };
 
-  // Converts inner-iframe coordinates into outer Studio viewport coordinates under the active camera zoom.
+  // Converts inner-iframe coordinates into outer stage coordinates under both fitScale and active camera zoom.
   const clickInAppAt = async (appX: number, appY: number, options?: ClickOptions) => {
     const { viewport, camera } = await page.evaluate(() =>
       window.__showcast.getCameraAndViewport(),
     );
-    const pageX = viewport.left + camera.translateX + appX * camera.scale;
-    const pageY = viewport.top + camera.translateY + appY * camera.scale;
+    const fitScale = viewport.fitScale && viewport.fitScale > 0 ? viewport.fitScale : 1;
+    const pageX = viewport.left + (camera.translateX + appX * camera.scale) * fitScale;
+    const pageY = viewport.top + (camera.translateY + appY * camera.scale) * fitScale;
     await clickAt(pageX, pageY, options);
   };
 
@@ -325,10 +366,13 @@ export async function createStudioStage(
     context,
     app,
     appFrame,
+    layout,
+    speed: resolvedSpeed,
     captureMode,
     cues,
     errors,
     sleep,
+    rawSleep,
     captureKeyframe,
     clickAt,
     clickInAppAt,
@@ -385,7 +429,9 @@ export async function createStudioStage(
     },
     typeText: async (locator: Locator, text: string, { delayMs = 30 } = {}) => {
       await locator.focus();
-      await locator.pressSequentially(text, { delay: delayMs });
+      await locator.pressSequentially(text, {
+        delay: scaleDurationMs(delayMs, resolvedSpeed),
+      });
     },
     narrate: async (
       text: string,
@@ -413,6 +459,7 @@ export async function createStudioStage(
       holdMs = 3600,
       keyframePath,
     }: ClosingCardContent) => {
+      const scaledFadeSeconds = Number((fadeSeconds / resolvedSpeed).toFixed(2));
       await page.evaluate(
         (card) => {
           window.__showcast.showCursor(false);
@@ -425,7 +472,7 @@ export async function createStudioStage(
             card.command,
           );
         },
-        { eyebrow, leadIn, cardTitle, command, fadeSeconds },
+        { eyebrow, leadIn, cardTitle, command, fadeSeconds: scaledFadeSeconds },
       );
 
       if (keyframePath) {
@@ -452,7 +499,7 @@ export async function createStudioStage(
       const mp4Path = path.join(outDir, `${baseName}.mp4`);
       const vttPath = path.join(outDir, `${baseName}.vtt`);
       const scriptPath = path.join(outDir, 'demo-script.md');
-      const targetBitrate = finishBitrate ?? videoBitsPerSecond;
+      const targetBitrate = finishBitrate ?? layout.videoBitsPerSecond;
 
       try {
         if (captureMode === 'direct-gpu') {
@@ -485,6 +532,7 @@ export async function createStudioStage(
             pendingKeyframes,
             webmOutputPath: webmPath,
             mp4OutputPath: mp4Path,
+            fps: layout.fps,
             videoBitsPerSecond: targetBitrate,
           });
         } else {
@@ -504,6 +552,7 @@ export async function createStudioStage(
             audioBase64,
             webmOutputPath: webmPath,
             mp4OutputPath: mp4Path,
+            fps: layout.fps,
             videoBitsPerSecond: targetBitrate,
           });
         }
@@ -515,7 +564,18 @@ export async function createStudioStage(
       fs.writeFileSync(vttPath, renderWebVtt(cues));
       fs.writeFileSync(
         scriptPath,
-        renderScriptMarkdown({ title, width, height, cues, musicCredit }),
+        renderScriptMarkdown({
+          title,
+          width: layout.canvasWidth,
+          height: layout.canvasHeight,
+          aspectRatioLabel: layout.aspectRatioLabel,
+          appWidth: layout.appWidth,
+          appHeight: layout.appHeight,
+          fps: layout.fps,
+          speed: resolvedSpeed,
+          cues,
+          musicCredit,
+        }),
       );
 
       return {
@@ -525,6 +585,12 @@ export async function createStudioStage(
         scriptPath,
         webmBytes: fs.statSync(webmPath).size,
         mp4Bytes: fs.statSync(mp4Path).size,
+        width: layout.canvasWidth,
+        height: layout.canvasHeight,
+        appWidth: layout.appWidth,
+        appHeight: layout.appHeight,
+        fps: layout.fps,
+        speed: resolvedSpeed,
         durationSec: Math.round((cues.at(-1)?.endMs ?? 0) / 1000),
         cuesCount: cues.length,
         captureMode,

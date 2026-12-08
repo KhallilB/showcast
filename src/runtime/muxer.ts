@@ -12,6 +12,7 @@ export interface MuxVideoInputs {
   audioBase64: string;
   webmOutputPath: string;
   mp4OutputPath: string;
+  fps?: number;
   videoBitsPerSecond?: number;
 }
 
@@ -24,6 +25,7 @@ export interface DirectCaptureFinalizeInputs {
   pendingKeyframes: PendingKeyframe[];
   webmOutputPath: string;
   mp4OutputPath: string;
+  fps?: number;
   videoBitsPerSecond?: number;
 }
 
@@ -295,11 +297,19 @@ async function postProcessDirectMasterInChromium({
             : ['video/webm;codecs=vp9', 'video/webm']
           : includeAudio
             ? [
+                'video/mp4;codecs=avc1.640034,mp4a.40.2',
+                'video/mp4;codecs=avc1.640033,mp4a.40.2',
                 'video/mp4;codecs=avc1.64002A,mp4a.40.2',
                 'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
                 'video/mp4',
               ]
-            : ['video/mp4;codecs=avc1.64002A', 'video/mp4;codecs=avc1.42E01E', 'video/mp4'];
+            : [
+                'video/mp4;codecs=avc1.640034',
+                'video/mp4;codecs=avc1.640033',
+                'video/mp4;codecs=avc1.64002A',
+                'video/mp4;codecs=avc1.42E01E',
+                'video/mp4',
+              ];
 
       const selectedMime = mimeCandidates.find((mime) => MediaRecorder.isTypeSupported(mime));
       if (!selectedMime) {
@@ -452,6 +462,7 @@ function encodeWithFullFfmpeg({
   audioBase64,
   webmOutputPath,
   mp4OutputPath,
+  fps,
 }: {
   ffmpegBinary: string;
   tempDirectory: string;
@@ -459,8 +470,10 @@ function encodeWithFullFfmpeg({
   audioBase64: string;
   webmOutputPath: string;
   mp4OutputPath: string;
+  fps?: number;
 }): void {
   const inputArgs = ['-i', rawVideoPath];
+  const rateArgs = fps ? ['-r', String(fps)] : [];
   const webmStreamArgs = ['-map', '0:v:0'];
   const mp4StreamArgs = ['-map', '0:v:0'];
 
@@ -479,6 +492,7 @@ function encodeWithFullFfmpeg({
     '-y',
     ...inputArgs,
     ...webmStreamArgs,
+    ...rateArgs,
     '-c:v',
     'libvpx-vp9',
     '-crf',
@@ -498,6 +512,7 @@ function encodeWithFullFfmpeg({
     '-y',
     ...inputArgs,
     ...mp4StreamArgs,
+    ...rateArgs,
     '-c:v',
     'libx264',
     '-preset',
@@ -583,11 +598,19 @@ async function encodeWithChromiumMediaRecorder({
       const mp4Mime = (
         hasAudio
           ? [
+              'video/mp4;codecs=avc1.640034,mp4a.40.2',
+              'video/mp4;codecs=avc1.640033,mp4a.40.2',
               'video/mp4;codecs=avc1.64002A,mp4a.40.2',
               'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
               'video/mp4',
             ]
-          : ['video/mp4;codecs=avc1.64002A', 'video/mp4;codecs=avc1.42E01E', 'video/mp4']
+          : [
+              'video/mp4;codecs=avc1.640034',
+              'video/mp4;codecs=avc1.640033',
+              'video/mp4;codecs=avc1.64002A',
+              'video/mp4;codecs=avc1.42E01E',
+              'video/mp4',
+            ]
       ).find((mime) => MediaRecorder.isTypeSupported(mime));
 
       if (!webmMime || !mp4Mime) {
@@ -675,6 +698,7 @@ export async function encodeRecordingOutputs(inputs: MuxVideoInputs): Promise<vo
       audioBase64: inputs.audioBase64,
       webmOutputPath: inputs.webmOutputPath,
       mp4OutputPath: inputs.mp4OutputPath,
+      fps: inputs.fps,
     });
     return;
   }
