@@ -7,3 +7,6 @@ examples/*/output/*.webm
 examples/*/output/keyframes/
 .DS_Store
 *.log
+
+# Local design specs; not part of the published repo.
+docs/specs/
