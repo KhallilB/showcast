@@ -35,6 +35,34 @@ test('renderScriptMarkdown emits resolution metadata and MM:SS cue table', () =>
   assert.match(markdown, /\| `00:04–00:08` \| Snap the standing desk against the north wall\. \|/);
 });
 
+test('renderScriptMarkdown names the real output files and the full take duration', () => {
+  const markdown = renderScriptMarkdown({
+    title: 'Room Planner Walkthrough',
+    width: 1920,
+    height: 1080,
+    baseName: 'room-planner',
+    durationMs: 22_890,
+    cues: [{ beginMs: 2800, endMs: 19_470, text: 'The toast sits clear of the caption bar.' }],
+  });
+
+  assert.match(markdown, /- Video: `room-planner\.webm` \+ `room-planner\.mp4`/);
+  assert.match(markdown, /- Captions: `room-planner\.vtt`/);
+  assert.match(markdown, /- Duration: ~23s/);
+  assert.doesNotMatch(markdown, /walkthrough\./);
+});
+
+test('renderScriptMarkdown falls back to walkthrough files and the last cue end', () => {
+  const markdown = renderScriptMarkdown({
+    title: 'Defaults',
+    width: 1280,
+    height: 720,
+    cues: [{ beginMs: 1000, endMs: 6400, text: 'Only cue.' }],
+  });
+
+  assert.match(markdown, /- Video: `walkthrough\.webm` \+ `walkthrough\.mp4`/);
+  assert.match(markdown, /- Duration: ~6s/);
+});
+
 test('renderScriptMarkdown reflects canvas size, breakpoint frame, fps, and speed metadata', () => {
   const layout = resolveStageLayout({ resolution: '1440p', breakpoint: 'mobile', fps: 60 });
   const scriptMd = renderScriptMarkdown({

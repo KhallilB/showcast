@@ -155,6 +155,10 @@ export interface ScriptMarkdownOptions {
   speed?: number;
   cues: NarrationCue[];
   musicCredit?: string | null;
+  // File stem of the .webm/.mp4/.vtt outputs; defaults to `walkthrough`.
+  baseName?: string;
+  // Full take length; falls back to the last cue's end when omitted.
+  durationMs?: number;
 }
 
 export interface FinishRecordingOptions {

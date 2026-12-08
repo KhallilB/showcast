@@ -331,6 +331,7 @@ export async function createStudioStage(
           layout,
           title,
           speed: resolvedSpeed,
+          recordingStartMs,
         },
         options,
       ),

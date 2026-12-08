@@ -58,11 +58,18 @@ test('createStudioStage records a live local app end-to-end into WebM, MP4, VTT,
       settleMs: 100,
     });
     await stage.zoomReset(150);
+    // Trailing footage after the last caption must still count toward the duration.
+    await stage.sleep(1500);
 
-    const result = await stage.finish({ outDir });
+    const result = await stage.finish({ outDir, baseName: 'signal-desk' });
+    const lastCueEndSec = Math.round((stage.cues.at(-1)?.endMs ?? 0) / 1000);
 
     assert.equal(result.errors.length, 0);
     assert.equal(result.cuesCount, 1);
+    assert.ok(
+      result.durationSec > lastCueEndSec,
+      `Expected duration ${result.durationSec}s to include footage after the ${lastCueEndSec}s cue`,
+    );
     assert.ok(result.captureMode === 'direct-gpu' || result.captureMode === 'screencast-fallback');
     assert.ok(result.webmBytes > 1000, 'Expected non-empty WebM file');
     assert.ok(result.mp4Bytes > 1000, 'Expected non-empty MP4 file');
@@ -70,7 +77,10 @@ test('createStudioStage records a live local app end-to-end into WebM, MP4, VTT,
     assert.ok(keyframeBytes.byteLength > 1000, 'Expected non-empty extracted PNG keyframe');
     assert.equal(keyframeBytes.subarray(0, 4).toString('hex'), '89504e47');
     assert.match(fs.readFileSync(result.vttPath, 'utf8'), /Beacon switches from standby to active/);
-    assert.match(fs.readFileSync(result.scriptPath, 'utf8'), /# Smoke Test Walkthrough/);
+    const scriptMarkdown = fs.readFileSync(result.scriptPath, 'utf8');
+    assert.match(scriptMarkdown, /# Smoke Test Walkthrough/);
+    assert.match(scriptMarkdown, /`signal-desk\.webm` \+ `signal-desk\.mp4`/);
+    assert.match(scriptMarkdown, new RegExp(`Duration: ~${result.durationSec}s`));
   } finally {
     server.close();
     fs.rmSync(outDir, { recursive: true, force: true });
