@@ -11,7 +11,6 @@ export {
   resolveStageLayout,
   scaleDurationMs,
 } from './domain/presets.ts';
-export { buildStudioHostHtml } from './domain/stage-html.ts';
 export type {
   BoundingBox,
   BreakpointInput,
@@ -39,13 +38,15 @@ export type {
   StudioTheme,
   ViewportBounds,
 } from './domain/types.ts';
+export type { FfmpegCapabilities, ResolveFfmpegOptions } from './runtime/encoding/ffmpeg.ts';
+export { probeFfmpegCapabilities, resolveFfmpegBinary } from './runtime/encoding/ffmpeg.ts';
+export { createStudioStage } from './runtime/stage/create-studio-stage.ts';
+export { allowStudioIframe } from './runtime/stage/route-handler.ts';
 export type {
   ClickOptions,
   NarrateOptions,
   StudioRouteHelpers,
   StudioStage,
   StudioStageOptions,
-} from './runtime/create-studio-stage.ts';
-export { allowStudioIframe, createStudioStage } from './runtime/create-studio-stage.ts';
-export type { FfmpegCapabilities, ResolveFfmpegOptions } from './runtime/ffmpeg.ts';
-export { probeFfmpegCapabilities, resolveFfmpegBinary } from './runtime/ffmpeg.ts';
+} from './runtime/stage/types.ts';
+export { buildStudioHostHtml } from './shell/build-shell-html.ts';

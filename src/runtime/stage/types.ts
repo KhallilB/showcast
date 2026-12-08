@@ -1,0 +1,83 @@
+import type { BrowserContext, Frame, FrameLocator, Locator, Page, Route } from 'playwright-core';
+import type { stripFrameBlockingHeaders } from '../../domain/headers.ts';
+import type {
+  BoundingBox,
+  BreakpointInput,
+  CaptureMode,
+  ClosingCardContent,
+  FinishRecordingOptions,
+  NarrationCue,
+  OpeningCardContent,
+  PacingPreset,
+  RecordingResult,
+  ResolutionPreset,
+  StageLayout,
+  StudioTheme,
+} from '../../domain/types.ts';
+import type { allowStudioIframe } from './route-handler.ts';
+
+export interface StudioRouteHelpers {
+  allowStudioIframe: typeof allowStudioIframe;
+  stripFrameBlockingHeaders: typeof stripFrameBlockingHeaders;
+}
+
+export interface StudioStageOptions {
+  appUrl: string;
+  title?: string;
+  urlLabel?: string;
+  resolution?: ResolutionPreset;
+  width?: number;
+  height?: number;
+  breakpoint?: BreakpointInput;
+  fps?: number;
+  pace?: PacingPreset;
+  speed?: number;
+  deviceScaleFactor?: number;
+  videoBitsPerSecond?: number;
+  audioPath?: string | null;
+  audioGain?: number;
+  openingCard?: OpeningCardContent | null;
+  theme?: StudioTheme;
+  onRoute?: (route: Route, helpers: StudioRouteHelpers) => Promise<boolean> | boolean;
+}
+
+export interface ClickOptions {
+  pauseBeforeMs?: number;
+  pauseAfterMs?: number;
+}
+
+export interface NarrateOptions {
+  keyframePath?: string | null;
+  settleMs?: number;
+}
+
+export interface StudioStage {
+  page: Page;
+  context: BrowserContext;
+  app: FrameLocator;
+  appFrame: () => Frame | null;
+  layout: StageLayout;
+  speed: number;
+  captureMode: CaptureMode;
+  cues: NarrationCue[];
+  errors: string[];
+  sleep: (milliseconds: number) => Promise<void>;
+  rawSleep: (milliseconds: number) => Promise<void>;
+  captureKeyframe: (filePath: string) => Promise<void>;
+  setUrl: (label: string) => Promise<void>;
+  hideCard: (waitMs?: number) => Promise<void>;
+  zoomReset: (waitMs?: number) => Promise<void>;
+  zoomTo: (
+    target: Locator | BoundingBox,
+    scale?: number,
+    waitMs?: number,
+  ) => Promise<BoundingBox | null>;
+  moveCursor: (x: number, y: number, waitMs?: number) => Promise<void>;
+  glideAndClick: (locator: Locator, options?: ClickOptions) => Promise<void>;
+  clickAt: (x: number, y: number, options?: ClickOptions) => Promise<void>;
+  clickInAppAt: (appX: number, appY: number, options?: ClickOptions) => Promise<void>;
+  typeText: (locator: Locator, text: string, options?: { delayMs?: number }) => Promise<void>;
+  narrate: (text: string, holdMs?: number, options?: NarrateOptions) => Promise<void>;
+  showClosingCard: (card: ClosingCardContent) => Promise<void>;
+  finish: (options: FinishRecordingOptions) => Promise<RecordingResult>;
+}

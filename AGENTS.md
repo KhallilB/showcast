@@ -4,9 +4,47 @@ Showcast is a zero-runtime-dependency TypeScript library (`dependencies: {}`) an
 
 ## Architecture & Boundaries
 
-- **`src/domain/` (pure logic, zero I/O):** Resolution, breakpoint, and pacing presets (`presets.ts`), `fitScale`-aware camera inverse-transform math (`camera.ts`), WebVTT & Markdown formatters (`captions.ts`), frame-header filtering (`headers.ts`), Showcast HTML shell with direct GPU tab capture (`stage-html.ts`), and shared types (`types.ts`). Enforced by `biome.json` (`noRestrictedImports` forbids Node built-ins, runtime modules, and Playwright in `src/domain/`).
-- **`src/runtime/` (Playwright & encoding):** FFmpeg discovery and encoder probing (`ffmpeg.ts`), post-take MP4 fast-start, offline keyframe extraction, and dual WebM/MP4 encoding (`muxer.ts`), and the Playwright stage controller with automatic CI screencast fallback (`create-studio-stage.ts`).
-- **`skills/showcast/`:** Portable `SKILL.md`, `references/director-rules.md`, and CC0 soundtrack asset (`assets/city-sunshine-cc0.mp3`).
+```
+src/
+  index.ts                  Public API barrel. Every export goes through here; nothing else is public.
+  domain/                   Pure logic, zero I/O.
+    camera.ts               fitScale-aware zoom/pan inverse-transform math
+    captions.ts             WebVTT + demo-script Markdown formatters
+    headers.ts              Frame-blocking header filtering
+    presets.ts              Resolution, breakpoint, fps and pacing presets
+    types.ts                Shared types
+  shell/                    The in-browser Showcast page, built as strings. Pure, zero I/O.
+    bridge.ts               window.__showcast contract shared by shell and runtime
+    build-shell-html.ts     Page markup and options
+    shell-styles.ts         Page CSS
+    shell-script.ts         In-page camera, cursor, caption, capture and audio code
+  runtime/                  Node + Playwright side.
+    stage/
+      create-studio-stage.ts  Wires options into the StudioStage API (camera, cursor, narration)
+      launch-browser.ts       Chromium launch with GPU tab-capture flags
+      route-handler.ts        Request interception, shell/audio serving, iframe header stripping
+      finish-recording.ts     finish(): stop capture, encode, write .vtt and demo-script.md
+      types.ts                Public stage option and API types
+    encoding/
+      ffmpeg.ts               FFmpeg discovery and encoder probing
+      encoder-commands.ts     FFmpeg/avconvert commands: fast-start, keyframes
+      browser-file-transfer.ts  Node <-> page byte streaming for large blobs
+      direct-capture.ts       Output path for direct GPU tab capture
+      screencast.ts           Output path for the CI screencast fallback
+test/
+  unit/<module>.test.ts     One file per src module, fast and pure
+  smoke/record.test.ts      End-to-end headless recordings
+docs/
+  guides/                   setup.md, usage.md, directing.md
+  specs/                    Design specs for upcoming work
+skills/showcast/            Portable SKILL.md, references/director-rules.md, CC0 soundtrack asset
+```
+
+- **Dependency direction:** `runtime → shell → domain`. `domain/` and `shell/` cannot import `node:*`, Playwright, or `runtime/`, and `domain/` cannot import `shell/`. `biome.json` enforces this (`noRestrictedImports`).
+- **Where new code goes:** pure math, formatting or presets → `domain/`. Anything that runs inside the shell page → `shell/`. Anything that needs Node or Playwright → `runtime/stage/` (driving the page) or `runtime/encoding/` (producing files).
+- **Public API:** export from `src/index.ts` only. Internal module paths may move freely; the `exports` map hides them.
+- **Tests:** add `test/unit/<module>.test.ts` next to the module's name. Playwright behavior goes in `test/smoke/`.
+- **Examples:** each demo lives in `examples/<name>/` with `app/`, `serve.ts` and `record.ts`.
 
 ## Verification Commands
 

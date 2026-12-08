@@ -34,7 +34,7 @@ Replace the Three.js almanac with three small, dependency-free demo apps. Each o
 
 ## Corrections to the original proposal
 
-- **"2× Retina sharpness" in the output: false.** Direct capture asks for at most `width × height` (`stage-html.ts`), so the video is 1600×900. `deviceScaleFactor: 2` only makes the browser render at 2× before the capture scales it down. Call it "supersampled", not "Retina".
+- **"2× Retina sharpness" in the output: false.** Direct capture asks for at most `width × height` (`src/shell/shell-script.ts`), so the video is 1600×900. `deviceScaleFactor: 2` only makes the browser render at 2× before the capture scales it down. Call it "supersampled", not "Retina".
 - **"Strict CSP" survives: false.** `stripFrameBlockingHeaders` drops the whole CSP header, not just `frame-ancestors`. The demo proves the header is removed, not that the app works under CSP.
 - **Dropdown clipping against the window frame:** an app popover cannot leave its iframe, so any clipping comes from the app itself. Drop this claim.
 - **"~1,900 lines":** about 2,650 lines of source in `examples/field-almanac`.
@@ -51,8 +51,7 @@ Build `beat-pad` only if the first approach works in both modes and measured dri
 
 ## Repository cleanup
 
-- Delete `examples/field-almanac/`. Remove `three`, `@types/three`, `@fontsource/*` and `esbuild`.
-- Update every reference: `package.json` scripts, `.gitignore` lines 3–6, `README.md` (hero image and example link), `AGENTS.md`, `docs/setup.md` and the `ci.yml` "Build 3D Almanac demo bundle" step.
+- Done in #2: `examples/field-almanac/` and its dev dependencies are gone, with every reference updated.
 - Scripts: `demo` runs room-planner, `demo:all` runs all three, and `demo:<name>` runs one.
 - CI typechecks the demos and runs one demo in a short `--smoke` mode. Do not record full takes in CI.
 - Fonts: without `@fontsource`, macOS and Linux render different system fonts. Accept this, or vendor one small OFL font as a `.woff2` asset.
