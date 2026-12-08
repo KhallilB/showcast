@@ -117,9 +117,9 @@ flowchart LR
 
 ## Documentation
 
-- [**Setup Guide**](./docs/setup.md) — Prerequisites, OS encoding details, and installing the AI agent skill across Claude Code, Codex, and Cursor.
-- [**Usage Guide**](./docs/usage-guide.md) — Full TypeScript API reference, resolution/breakpoint/pacing presets, camera & cursor helpers, `<canvas>` clicks, and `onRoute` API mocking.
-- [**Director Guide**](./docs/director-guide.md) — Practical rules for human pacing, slicing tall scrollable containers, plain-English captions, and keyframe QA.
+- [**Setup Guide**](./docs/guides/setup.md) — Prerequisites, OS encoding details, and installing the AI agent skill across Claude Code, Codex, and Cursor.
+- [**Usage Guide**](./docs/guides/usage.md) — Full TypeScript API reference, resolution/breakpoint/pacing presets, camera & cursor helpers, `<canvas>` clicks, and `onRoute` API mocking.
+- [**Director Guide**](./docs/guides/directing.md) — Practical rules for human pacing, framing tall scrollable containers, plain-English captions, and keyframe QA.
 - [**Contributing**](./CONTRIBUTING.md) — Local development, domain boundary checks, and test commands.
 
 ## License

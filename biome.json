@@ -35,7 +35,7 @@
   },
   "overrides": [
     {
-      "includes": ["src/domain/**"],
+      "includes": ["src/domain/**", "src/shell/**"],
       "linter": {
         "rules": {
           "style": {
@@ -47,11 +47,12 @@
                     "group": [
                       "../runtime/*",
                       "../runtime/**",
+                      "../shell/*",
                       "playwright",
                       "playwright-core",
                       "node:*"
                     ],
-                    "message": "src/domain/ must remain pure with zero Node I/O or Playwright imports."
+                    "message": "src/domain/ and src/shell/ must stay pure: no Node I/O, Playwright, or runtime imports; domain must not import shell."
                   }
                 ]
               }

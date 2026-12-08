@@ -12,7 +12,7 @@ npm install
 npx playwright install chromium
 ```
 
-3. Prove behavior changes with a failing test first (`test/*.test.ts` for pure domain/FFmpeg logic, `test/smoke/*.test.ts` for Playwright capture behavior), then make the smallest clean TypeScript fix.
+3. Prove behavior changes with a failing test first (`test/unit/<module>.test.ts` for pure logic and FFmpeg probing, `test/smoke/*.test.ts` for Playwright capture behavior), then make the smallest clean TypeScript fix.
 4. Format and run the full check suite before opening a pull request:
 
 ```bash
@@ -23,6 +23,6 @@ npm run check
 ## Guidelines
 
 - **Zero runtime dependencies:** Keep `"dependencies": {}` in `package.json`. Put test, build, and example-only packages in `"devDependencies"`.
-- **Pure domain core:** Files in `src/domain/` cannot import `node:*`, `playwright`, or `src/runtime/`. Biome checks this automatically during `npm run lint`.
+- **Pure core:** Files in `src/domain/` and `src/shell/` cannot import `node:*`, `playwright`, or `src/runtime/`, and `src/domain/` cannot import `src/shell/`. Biome checks this automatically during `npm run lint`. See `AGENTS.md` for where new code goes.
 - **Clean TypeScript & comments:** Use descriptive variable names and keep files focused. Add a short 1–3 line comment only when a constraint or browser quirk isn't obvious from the code itself.
-- **Skill parity:** When adding or changing a `StudioStage` method, update `docs/usage-guide.md` and `skills/showcast/SKILL.md` in the same change.
+- **Skill parity:** When adding or changing a `StudioStage` method, update `docs/guides/usage.md` and `skills/showcast/SKILL.md` in the same change.

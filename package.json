@@ -40,7 +40,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "test:unit": "node --test 'test/*.test.ts'",
+    "test:unit": "node --test 'test/unit/*.test.ts'",
     "test:smoke": "node --test 'test/smoke/*.test.ts'",
     "test": "npm run test:unit && npm run test:smoke",
     "check": "npm run lint && npm run typecheck && npm run build && npm test"
