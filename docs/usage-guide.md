@@ -110,7 +110,7 @@ Both `stage.zoomTo()` and `stage.clickInAppAt()` automatically account for devic
 Your app runs inside an `<iframe>` so camera zooms and cursor overlays never collide with your app's CSS. Use `stage.app` (a standard Playwright `FrameLocator`) for all normal queries like `stage.app.getByRole(...)` or `stage.app.getByText(...)`. When you need to run `evaluate()` inside your app's window, call `stage.appFrame()`.
 
 ### Camera pan, zoom, and timing
-- **`await stage.zoomTo(target, scale = 1.6, waitMs = 540)`:** Accepts either a Playwright `Locator` or a manual `{ x, y, width, height }` box. You can chain `zoomTo()` calls back-to-back without resetting first—the camera math automatically undoes the current transform and clamps to the device edges.
+- **`await stage.zoomTo(target, scale = 1.6, waitMs = 540)`:** Accepts either a Playwright `Locator` or a manual `{ x, y, width, height }` box. You can chain `zoomTo()` calls back-to-back without resetting first—the camera math automatically undoes the current transform and clamps to the device edges. Targets are clipped to the visible app area, and any target larger than the zoomed view is framed from its top-left edge instead of its center.
 - **`await stage.zoomReset(waitMs = 500)`:** Smoothly pulls back to `1.0×` full-window framing. Always reset zoom before clicking navigation bars outside the zoomed area.
 - **`await stage.sleep(ms)` vs `await stage.rawSleep(ms)`:** `sleep(ms)` scales inversely with `pace`/`speed`; use `rawSleep(ms)` only when waiting on fixed wall-clock timers inside your app.
 
