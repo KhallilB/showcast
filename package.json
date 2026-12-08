@@ -43,7 +43,10 @@
     "test:unit": "node --test 'test/unit/*.test.ts'",
     "test:smoke": "node --test 'test/smoke/*.test.ts'",
     "test": "npm run test:unit && npm run test:smoke",
-    "check": "npm run lint && npm run typecheck && npm run build && npm test"
+    "check": "npm run lint && npm run typecheck && npm run build && npm test",
+    "demo": "npm run demo:room-planner",
+    "demo:room-planner": "node examples/room-planner/record.ts",
+    "demo:serve:room-planner": "node examples/room-planner/serve.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
