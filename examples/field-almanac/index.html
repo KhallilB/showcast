@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Coastal Field Almanac — 3D Interactive Book Demo</title>
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <main id="almanac-stage" class="tome" aria-label="The Coastal Field Almanac">
+    <div id="mist-back"></div>
+    <div class="tome__vignette" aria-hidden="true"></div>
+    <div id="book-host" class="tome__host"></div>
+    <div class="tome__veil tome__veil--left" aria-hidden="true">
+      <div id="veil-left"></div>
+    </div>
+    <div class="tome__veil tome__veil--right" aria-hidden="true">
+      <div id="veil-right"></div>
+    </div>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

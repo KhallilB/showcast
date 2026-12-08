@@ -1,0 +1,73 @@
+{
+  "name": "walkthrough-studio",
+  "version": "0.1.0",
+  "description": "Zero-dependency TypeScript toolkit and AI agent skill for recording crisp, captioned product walkthrough videos with Playwright.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.6.0"
+  },
+  "dependencies": {},
+  "peerDependencies": {
+    "playwright": ">=1.48.0",
+    "playwright-core": ">=1.48.0"
+  },
+  "peerDependenciesMeta": {
+    "playwright": {
+      "optional": true
+    },
+    "playwright-core": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test:unit": "node --test 'test/*.test.ts'",
+    "test:smoke": "node --test 'test/smoke/*.test.ts'",
+    "test": "npm run test:unit && npm run test:smoke",
+    "demo:build": "node examples/field-almanac/build-book.ts",
+    "demo:serve": "node examples/field-almanac/build-book.ts && node examples/field-almanac/serve-book.ts",
+    "demo": "node examples/field-almanac/build-book.ts && node examples/field-almanac/record-walkthrough.ts",
+    "check": "npm run lint && npm run typecheck && npm run build && npm test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "@fontsource/cinzel": "^5.2.5",
+    "@fontsource/eb-garamond": "^5.2.5",
+    "@types/node": "^22.15.0",
+    "@types/three": "0.128.0",
+    "esbuild": "^0.25.0",
+    "playwright": "^1.58.2",
+    "three": "0.128.0",
+    "typescript": "^5.8.3"
+  },
+  "keywords": [
+    "playwright",
+    "walkthrough",
+    "demo-video",
+    "product-demo",
+    "screen-recording",
+    "webvtt",
+    "agent-skill",
+    "claude-skill",
+    "codex-skill"
+  ]
+}

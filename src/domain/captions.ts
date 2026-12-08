@@ -1,0 +1,62 @@
+import type { NarrationCue, ScriptMarkdownOptions } from './types.ts';
+
+export function formatVttTimestamp(milliseconds: number): string {
+  const clampedMs = Math.max(0, Math.round(milliseconds));
+  const hours = Math.floor(clampedMs / 3_600_000);
+  const minutes = Math.floor((clampedMs % 3_600_000) / 60_000);
+  const seconds = Math.floor((clampedMs % 60_000) / 1000);
+  const remainderMs = clampedMs % 1000;
+
+  return (
+    `${String(hours).padStart(2, '0')}:` +
+    `${String(minutes).padStart(2, '0')}:` +
+    `${String(seconds).padStart(2, '0')}.` +
+    `${String(remainderMs).padStart(3, '0')}`
+  );
+}
+
+export function renderWebVtt(cues: NarrationCue[]): string {
+  const lines = ['WEBVTT', ''];
+  for (const cue of cues) {
+    lines.push(`${formatVttTimestamp(cue.beginMs)} --> ${formatVttTimestamp(cue.endMs)}`);
+    lines.push(cue.text);
+    lines.push('');
+  }
+  return lines.join('\n');
+}
+
+function formatMinuteSecondClock(milliseconds: number): string {
+  const totalSeconds = Math.max(0, Math.round(milliseconds / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+export function renderScriptMarkdown({
+  title,
+  width,
+  height,
+  cues,
+  musicCredit = null,
+}: ScriptMarkdownOptions): string {
+  const lastCue = cues.at(-1);
+  const durationSeconds = Math.round((lastCue?.endMs ?? 0) / 1000);
+  const lines = [
+    `# ${title}`,
+    '',
+    `- Resolution: \`${width}×${height}\` (16:9 persistent studio stage)`,
+    `- Duration: ~${durationSeconds}s`,
+    '- Video: `walkthrough.webm` + `walkthrough.mp4`',
+    '- Captions: `walkthrough.vtt`',
+    ...(musicCredit ? [`- Music: ${musicCredit}`] : []),
+    '',
+    '| Timestamp | Narration |',
+    '| --- | --- |',
+    ...cues.map(
+      (cue) =>
+        `| \`${formatMinuteSecondClock(cue.beginMs)}–${formatMinuteSecondClock(cue.endMs)}\` | ${cue.text} |`,
+    ),
+    '',
+  ];
+  return lines.join('\n');
+}
