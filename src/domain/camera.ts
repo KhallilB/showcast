@@ -6,8 +6,8 @@ interface AxisSpan {
 }
 
 /**
- * Undoes any active CSS camera transform on `targetBox`, clips it to the app's visible area,
- * then frames it and clamps translation so the camera never reveals empty space past the viewport.
+ * Undoes any active CSS camera transform (and device-frame fitScale) on `targetBox`,
+ * clips to the visible app area, and frames oversized spans from their top-left edge.
  */
 export function computeZoomTransform(
   targetBox: BoundingBox,
@@ -15,24 +15,28 @@ export function computeZoomTransform(
   currentCamera: CameraState,
   targetScale = 1.6,
 ): CameraState {
+  const fitScale = viewport.fitScale && viewport.fitScale > 0 ? viewport.fitScale : 1;
+  const unscaledWidth = viewport.width / fitScale;
+  const unscaledHeight = viewport.height / fitScale;
+
   const worldX = toWorldSpan(
-    targetBox.x - viewport.left,
-    targetBox.width,
+    (targetBox.x - viewport.left) / fitScale,
+    targetBox.width / fitScale,
     currentCamera.translateX,
     currentCamera.scale,
   );
   const worldY = toWorldSpan(
-    targetBox.y - viewport.top,
-    targetBox.height,
+    (targetBox.y - viewport.top) / fitScale,
+    targetBox.height / fitScale,
     currentCamera.translateY,
     currentCamera.scale,
   );
 
-  const unclampedX = frameAxis(clipSpan(worldX, viewport.width), viewport.width, targetScale);
-  const unclampedY = frameAxis(clipSpan(worldY, viewport.height), viewport.height, targetScale);
+  const unclampedX = frameAxis(clipSpan(worldX, unscaledWidth), unscaledWidth, targetScale);
+  const unclampedY = frameAxis(clipSpan(worldY, unscaledHeight), unscaledHeight, targetScale);
 
-  const minTranslateX = viewport.width - viewport.width * targetScale;
-  const minTranslateY = viewport.height - viewport.height * targetScale;
+  const minTranslateX = unscaledWidth - unscaledWidth * targetScale;
+  const minTranslateY = unscaledHeight - unscaledHeight * targetScale;
 
   return {
     translateX: Math.min(0, Math.max(minTranslateX, unclampedX)),

@@ -32,9 +32,6 @@ jobs:
       - name: Run lint, typecheck, build, unit & smoke tests
         run: npm run check
 
-      - name: Build 3D Almanac demo bundle
-        run: npm run demo:build
-
   gitleaks:
     name: Secret Scan
     runs-on: ubuntu-latest

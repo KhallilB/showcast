@@ -1,20 +1,18 @@
 # Showcast
 
-Record smooth `60fps`, captioned product walkthrough videos from your real running web app using Playwright and TypeScript. Showcast wraps your localhost app in a clean `1600×900` (`2×` Retina) browser stage with GPU-composited camera pan and zoom, an animated cursor with click ripples, opening and closing title cards, soft background music, and a dedicated lower caption bar that never covers your UI.
+Record smooth `60fps`, captioned product walkthrough videos from your real running web app across `720p`, `1080p`, `1440p`, and responsive mobile/tablet/desktop breakpoints using Playwright and TypeScript. Showcast frames your localhost app with GPU-composited camera pan and zoom, an animated cursor with click ripples, opening and closing title cards, soft background music, and a dedicated lower caption bar that never covers your UI.
 
 You don't need voiceover API keys, cloud accounts, or a React video bundler, and `package.json` ships with **zero runtime dependencies**.
-
-![The Coastal Field Almanac — 3D Procedural Book Demo recorded with Showcast](./examples/field-almanac/output/hero-almanac.png)
 
 ## What You Get on Every Run
 
 | Output file | Format | Why it's included |
 | --- | --- | --- |
-| `walkthrough.mp4` | `60fps` H.264 (`+faststart`) + AAC | Ready for Safari, iOS, QuickTime, and social embeds out of the box. |
+| `walkthrough.mp4` | H.264 (`+faststart`, up to Level `5.2`) + AAC | Ready for Safari, iOS, QuickTime, and social embeds up to `1440p @ 60fps`. |
 | `walkthrough.webm` | VP9 + Opus | Compact playback for Chrome, Firefox, Edge, and documentation sites. |
 | `walkthrough.vtt` | WebVTT captions | Frame-accurate `<track kind="captions">` subtitles for accessibility. |
-| `demo-script.md` | Markdown table | Timestamped narration table (`MM:SS–MM:SS`) and recording specs. |
-| `keyframes/*.png` | Beat stills | Exact per-beat PNG frames extracted post-take so you or your AI agent catch UI bugs without stalling live capture. |
+| `demo-script.md` | Markdown table | Timestamped narration table (`MM:SS–MM:SS`), resolution, breakpoint, FPS, and pace specs. |
+| `keyframes/*.png` | Beat stills | Per-beat PNG frames extracted post-take so you or your AI agent catch UI bugs without stalling live capture. |
 
 ---
 
@@ -28,23 +26,9 @@ Install the bundled `showcast` skill in one command, then ask your coding agent 
 npx skills add KhallilB/showcast
 ```
 
-The skill teaches your agent how to boot your app deterministically, plan a plain-English beat sheet, drive Playwright through `createStudioStage`, and inspect every keyframe screenshot for clipped UI or console errors before delivering the video.
+The skill teaches your agent how to boot your app deterministically, pick the right resolution and responsive breakpoint, drive Playwright through `createStudioStage`, and inspect every keyframe screenshot for clipped UI or console errors before delivering the video.
 
-### Option B — Try the included 3D Book Demo locally
-
-Clone this repository and run the standalone **Coastal Field Almanac** demo—an interactive 3D lighthouse keeper's handbook drawn procedurally in Three.js and HTML canvas:
-
-```bash
-git clone https://github.com/KhallilB/showcast.git
-cd showcast
-npm install
-npx playwright install chromium
-npm run demo
-```
-
-In about a minute, you'll find `walkthrough.mp4`, `walkthrough.webm`, `walkthrough.vtt`, `demo-script.md`, and `keyframes/*.png` inside [`examples/field-almanac/output/`](./examples/field-almanac/).
-
-### Option C — Script your own app in TypeScript
+### Option B — Script your own app in TypeScript
 
 Install `showcast` and `playwright` as dev dependencies:
 
@@ -66,6 +50,10 @@ const stage = await createStudioStage(chromium, {
   appUrl: 'http://127.0.0.1:3000/',
   title: 'My App Walkthrough',
   urlLabel: 'localhost:3000 · My App',
+  resolution: '1080p', // '720p' | '900p' | '1080p' | '1440p' | 'vertical-1080p' | 'square-1080p'
+  breakpoint: 'fill',  // or 'mobile' (390x844), 'tablet' (768x1024), 'laptop' (1280x800), 'desktop' (1440x900)
+  fps: 60,             // 24 | 30 | 60
+  pace: 'brisk',       // 'calm' (0.85x) | 'normal' (1.0x) | 'brisk' (1.25x) | 'fast' (1.5x)
   openingCard: {
     eyebrow: 'Local-first · TypeScript',
     title: 'My App',
@@ -98,20 +86,31 @@ await stage.finish({ outDir });
 
 ---
 
+## Resolutions, Breakpoints & Pacing Presets
+
+| Preset Group | Built-in Values | What It Does |
+| --- | --- | --- |
+| **`resolution`** | `'720p'` (`1280×720`), `'900p'` (`1600×900`), `'1080p'` (`1920×1080`), `'1440p'` (`2560×1440`), `'vertical-1080p'` (`1080×1920`), `'square-1080p'` (`1080×1080`) | Sets output video dimensions, aspect ratio, H.264 profile level (up to `5.2`), smart DPR cap, and default bitrate. |
+| **`breakpoint`** | `'fill'` *(default)*, `'mobile-sm'` (`375×667`), `'mobile'` (`390×844`), `'tablet'` (`768×1024`), `'tablet-landscape'` (`1024×768`), `'laptop'` (`1280×800`), `'desktop'` (`1440×900`), `'desktop-wide'` (`1920×1080`), or `{ width, height }` | Locks the inner `<iframe>` layout size so real CSS `@media` queries fire, auto-fits the device bezel inside any output resolution, and switches between desktop/tablet/mobile chrome. |
+| **`fps`** | `24`, `30`, `60` *(default `60`)* | Controls GPU tab capture frame rate and FFmpeg fallback output rate. |
+| **`pace` / `speed`** | `'calm'` (`0.85×`), `'normal'` (`1.0×`), `'brisk'` (`1.25×`), `'fast'` (`1.5×`), or numeric `speed` (`0.25–3.0`) | Scales camera/cursor transitions, typing cadence, and caption holds during recording so audio stays at natural `1.0×` pitch and `.vtt` cues stay exact. |
+
+---
+
 ## How It Works
 
 ```mermaid
 flowchart LR
-  App["Your Local Web App<br/>(React, Vue, Svelte, Three.js)"] --> Frame["Showcast Iframe Shell<br/>1600x900 @ 2x Retina DPR"]
+  App["Your Local Web App<br/>(Any Responsive Breakpoint)"] --> Frame["Showcast Device Stage<br/>720p / 1080p / 1440p / 9:16"]
   Frame --> Overlay["GPU Camera Zoom + SVG Cursor<br/>+ 108px Lower Caption Bar"]
-  Audio["Optional CC0 Soundtrack<br/>WebAudio S-Curve Fades"] --> Capture["Single-Pass 60fps Tab Capture<br/>(or Screencast Fallback in CI)"]
+  Audio["Optional CC0 Soundtrack<br/>WebAudio S-Curve Fades"] --> Capture["Single-Pass 24/30/60fps Tab Capture<br/>(or Screencast Fallback in CI)"]
   Overlay --> Capture
   Capture --> Bundle["walkthrough.mp4 + .webm<br/>+ walkthrough.vtt + keyframes"]
 ```
 
-- **Locked 60fps GPU capture:** Instead of throttling through CDP JPEG screencasts, Showcast captures the live GPU-composited tab directly at `60fps` (`direct-gpu`) with a single hardware encoder, falling back automatically to `recordVideo` on stripped CI headless shells.
-- **Zero mid-take screenshot freezes:** Keyframes are timestamped during the take and extracted offline after recording stops so `page.screenshot()` never stalls live CSS or WebGL motion.
-- **Captions never cover buttons:** The stage reserves a dedicated `108px` bottom band outside the browser window so two-line captions never collide with footers or dialogs.
+- **Locked 60fps up to 1440p:** Captures the live GPU-composited tab directly (`direct-gpu`) using H.264 High Profile Level `5.2` (`avc1.640034`), falling back automatically to `recordVideo` on stripped CI headless shells.
+- **True responsive breakpoints:** Frame a `390×844` mobile sheet inside a `1080p` landscape tour or a `1080×1920` vertical Reel while keeping zoom and click math pixel-accurate.
+- **Zero mid-take screenshot freezes:** Keyframes are timestamped during the take and extracted offline after recording stops so `page.screenshot()` never stalls live animations.
 - **Works out of the box on macOS:** Uses `ffmpeg` when installed, or Chrome's hardware `MediaRecorder` plus Apple's `/usr/bin/avconvert` so you get fast-start Safari `.mp4` files with zero extra installs.
 
 ---
@@ -119,9 +118,8 @@ flowchart LR
 ## Documentation
 
 - [**Setup Guide**](./docs/setup.md) — Prerequisites, OS encoding details, and installing the AI agent skill across Claude Code, Codex, and Cursor.
-- [**Usage Guide**](./docs/usage-guide.md) — Full TypeScript API reference, camera & cursor helpers, 3D `<canvas>` coordinate clicks, and `onRoute` API mocking.
+- [**Usage Guide**](./docs/usage-guide.md) — Full TypeScript API reference, resolution/breakpoint/pacing presets, camera & cursor helpers, `<canvas>` clicks, and `onRoute` API mocking.
 - [**Director Guide**](./docs/director-guide.md) — Practical rules for human pacing, slicing tall scrollable containers, plain-English captions, and keyframe QA.
-- [**3D Coastal Field Almanac Example**](./examples/field-almanac/record-walkthrough.ts) — Complete recording script for the procedural Three.js book demo.
 - [**Contributing**](./CONTRIBUTING.md) — Local development, domain boundary checks, and test commands.
 
 ## License
