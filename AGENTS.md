@@ -36,7 +36,7 @@ test/
   smoke/record.test.ts      End-to-end headless recordings
 docs/
   guides/                   setup.md, usage.md, directing.md
-  specs/                    Design specs for upcoming work
+  specs/                    Local design specs (gitignored, not published)
 skills/showcast/            Portable SKILL.md, references/director-rules.md, CC0 soundtrack asset
 ```
 
