@@ -68,3 +68,16 @@ function frameAxis(span: AxisSpan, viewportSize: number, targetScale: number): n
     ? viewportSize / 2 - (span.start + span.size / 2) * targetScale
     : -span.start * targetScale;
 }
+
+// Maps an iframe point to stage pixels under the live camera and device-frame fitScale.
+export function appPointToStage(
+  appPoint: { x: number; y: number },
+  viewport: ViewportBounds,
+  camera: CameraState,
+): { x: number; y: number } {
+  const fitScale = viewport.fitScale && viewport.fitScale > 0 ? viewport.fitScale : 1;
+  return {
+    x: viewport.left + (camera.translateX + appPoint.x * camera.scale) * fitScale,
+    y: viewport.top + (camera.translateY + appPoint.y * camera.scale) * fitScale,
+  };
+}

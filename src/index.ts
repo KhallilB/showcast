@@ -1,4 +1,4 @@
-export { computeZoomTransform } from './domain/camera.ts';
+export { appPointToStage, computeZoomTransform } from './domain/camera.ts';
 export type { CaptionSegment } from './domain/captions.ts';
 export {
   CAPTION_READING_CPS,
@@ -36,6 +36,8 @@ export type {
   ScoreVoice,
 } from './domain/score.ts';
 export { planScore, SCORE_STYLES } from './domain/score.ts';
+export type { TouchSwipe, TouchSwipeOptions } from './domain/touch.ts';
+export { planTouchSwipe } from './domain/touch.ts';
 export type {
   BoundingBox,
   BreakpointInput,
@@ -74,5 +76,6 @@ export type {
   StudioRouteHelpers,
   StudioStage,
   StudioStageOptions,
+  SwipeOptions,
 } from './runtime/stage/types.ts';
 export { buildStudioHostHtml } from './shell/build-shell-html.ts';

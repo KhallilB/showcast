@@ -190,6 +190,24 @@ export function buildShellStyles({
       filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.42));
     }
     #studio-cursor.visible { opacity: 1; }
+    #studio-touch {
+      position: fixed;
+      left: -100px;
+      top: -100px;
+      width: 44px;
+      height: 44px;
+      margin: -22px 0 0 -22px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.34);
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+      z-index: 99999;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(1.3);
+      transition: opacity 200ms ease, transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    #studio-touch.down { opacity: 1; transform: scale(1); transition-duration: 110ms; }
     .studio-click-ripple {
       position: fixed;
       width: 16px;

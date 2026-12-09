@@ -1,11 +1,12 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { BrowserType, Locator } from 'playwright-core';
-import { computeZoomTransform } from '../../domain/camera.ts';
+import type { BrowserType, CDPSession, Locator } from 'playwright-core';
+import { appPointToStage, computeZoomTransform } from '../../domain/camera.ts';
 import { captionReadingMs, captionRevealMs, parseCaptionWords } from '../../domain/captions.ts';
 import { planCursorGlide } from '../../domain/cursor-motion.ts';
 import { resolvePacingSpeed, resolveStageLayout, scaleDurationMs } from '../../domain/presets.ts';
+import { planTouchSwipe } from '../../domain/touch.ts';
 import type {
   BoundingBox,
   CaptureMode,
@@ -19,7 +20,16 @@ import { renderScoreToFile } from '../audio/render-score.ts';
 import { finishRecording } from './finish-recording.ts';
 import { launchBrowserWithGpuCapture } from './launch-browser.ts';
 import { installStageRoutes } from './route-handler.ts';
-import type { ClickOptions, NarrateOptions, StudioStage, StudioStageOptions } from './types.ts';
+import type {
+  ClickOptions,
+  NarrateOptions,
+  StudioStage,
+  StudioStageOptions,
+  SwipeOptions,
+} from './types.ts';
+
+// Measured: a 140px app swipe scrolled 118px at fitScale 0.685, losing 15 stage px to slop.
+const CHROMIUM_TOUCH_SLOP_PX = 15;
 
 function isLocator(target: Locator | BoundingBox): target is Locator {
   return typeof (target as Locator).boundingBox === 'function';
@@ -47,6 +57,7 @@ export async function createStudioStage(
     theme = {},
     cardStyles = '',
     onRoute,
+    input = 'mouse',
   }: StudioStageOptions,
 ): Promise<StudioStage> {
   if (!appUrl) {
@@ -97,6 +108,7 @@ export async function createStudioStage(
     const nextContext = await browser.newContext({
       viewport: { width: layout.canvasWidth, height: layout.canvasHeight },
       deviceScaleFactor: layout.deviceScaleFactor,
+      hasTouch: input === 'touch',
       ...(enableRecordVideo
         ? {
             recordVideo: {
@@ -227,14 +239,85 @@ export async function createStudioStage(
   };
 
   // Converts inner-iframe coordinates into outer stage coordinates under both fitScale and active camera zoom.
-  const clickInAppAt = async (appX: number, appY: number, options?: ClickOptions) => {
+  const appToStage = async (appPoint: { x: number; y: number }) => {
     const { viewport, camera } = await page.evaluate(() =>
       window.__showcast.getCameraAndViewport(),
     );
-    const fitScale = viewport.fitScale && viewport.fitScale > 0 ? viewport.fitScale : 1;
-    const pageX = viewport.left + (camera.translateX + appX * camera.scale) * fitScale;
-    const pageY = viewport.top + (camera.translateY + appY * camera.scale) * fitScale;
-    await clickAt(pageX, pageY, options);
+    return appPointToStage(appPoint, viewport, camera);
+  };
+
+  const clickInAppAt = async (appX: number, appY: number, options?: ClickOptions) => {
+    const point = await appToStage({ x: appX, y: appY });
+    await clickAt(point.x, point.y, options);
+  };
+
+  const requireTouch = (method: string) => {
+    if (input !== 'touch') {
+      throw new Error(`${method} needs createStudioStage({ input: 'touch' }).`);
+    }
+  };
+
+  // Shows the thumb a beat before contact, like a screen recording with touches on.
+  const showThumb = async (point: { x: number; y: number }) => {
+    await page.evaluate((next) => window.__showcast.touchDown(next.x, next.y), point);
+    await rawSleep(scaleDurationMs(90, resolvedSpeed));
+  };
+
+  const tapAt = async (
+    x: number,
+    y: number,
+    { pauseBeforeMs = 240, pauseAfterMs = 320 }: ClickOptions = {},
+  ) => {
+    requireTouch('tap');
+    await sleep(pauseBeforeMs);
+    await showThumb({ x, y });
+    await page.touchscreen.tap(x, y);
+    await page.evaluate(() => window.__showcast.touchUp());
+    await sleep(pauseAfterMs);
+  };
+
+  let touchSession: CDPSession | null = null;
+  const dispatchTouch = async (
+    type: 'touchStart' | 'touchMove' | 'touchEnd',
+    point?: { x: number; y: number },
+  ) => {
+    touchSession ??= await context.newCDPSession(page);
+    await touchSession.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: point ? [{ x: point.x, y: point.y }] : [],
+    });
+  };
+
+  // Steps a real touch drag on a fixed clock; a two-point jump would fling the scroller.
+  const swipeInApp = async (
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+    { durationMs, holdMs, pauseAfterMs = 320 }: SwipeOptions = {},
+  ) => {
+    requireTouch('swipeInApp');
+    const start = await appToStage(from);
+    const end = await appToStage(to);
+    const swipe = planTouchSwipe(start, end, {
+      durationMs,
+      holdMs,
+      speed: resolvedSpeed,
+      slopPx: CHROMIUM_TOUCH_SLOP_PX,
+    });
+    const [first, ...rest] = swipe.points;
+    if (!first) return;
+    await showThumb(first);
+    await dispatchTouch('touchStart', first);
+    const startMs = Date.now();
+    for (const [index, point] of rest.entries()) {
+      await rawSleep(startMs + (index + 1) * swipe.stepMs - Date.now());
+      await Promise.all([
+        dispatchTouch('touchMove', point),
+        page.evaluate((next) => window.__showcast.touchMove(next.x, next.y), point),
+      ]);
+    }
+    await dispatchTouch('touchEnd');
+    await page.evaluate(() => window.__showcast.touchUp());
+    await sleep(pauseAfterMs);
   };
 
   return {
@@ -252,6 +335,16 @@ export async function createStudioStage(
     captureKeyframe,
     clickAt,
     clickInAppAt,
+    tap: async (locator: Locator, options?: ClickOptions) => {
+      const box = await locator.boundingBox();
+      if (!box) throw new Error('tap target element is not visible (no boundingBox).');
+      await tapAt(box.x + box.width / 2, box.y + box.height / 2, options);
+    },
+    tapInAppAt: async (appX: number, appY: number, options?: ClickOptions) => {
+      const point = await appToStage({ x: appX, y: appY });
+      await tapAt(point.x, point.y, options);
+    },
+    swipeInApp,
     setUrl: (label: string) =>
       page.evaluate((nextLabel) => window.__showcast.setUrl(nextLabel), label),
     hideCard: async (waitMs = 540) => {

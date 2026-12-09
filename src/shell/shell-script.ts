@@ -6,6 +6,7 @@ export const SHELL_SCRIPT = `
     const appFrameEl = document.getElementById('studio-app-frame');
     const captionEl = document.getElementById('studio-caption');
     const cursorEl = document.getElementById('studio-cursor');
+    const touchEl = document.getElementById('studio-touch');
     const cardEl = document.getElementById('studio-card');
     const urlPillEl = document.getElementById('studio-url-pill');
     const escapeText = (raw) => String(raw ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -116,6 +117,18 @@ export const SHELL_SCRIPT = `
         ripple.style.top = Math.round(y) + 'px';
         document.body.appendChild(ripple);
         setTimeout(() => ripple.remove(), 500);
+      },
+      touchDown(x, y) {
+        window.__showcast.touchMove(x, y);
+        touchEl.classList.add('down');
+      },
+      touchMove(x, y) {
+        touchEl.style.left = x.toFixed(1) + 'px';
+        touchEl.style.top = y.toFixed(1) + 'px';
+      },
+      touchUp() {
+        touchEl.classList.remove('down');
+        window.__showcast.clickRipple(parseFloat(touchEl.style.left), parseFloat(touchEl.style.top));
       },
       applyCamera(translateX, translateY, scale) {
         cameraState.translateX = translateX;

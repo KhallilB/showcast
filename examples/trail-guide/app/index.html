@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Trek · Hollow Ridge</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/main.ts"></script>
+  </head>
+  <body>
+    <main id="view" aria-live="polite"></main>
+    <nav class="tabbar" aria-label="Sections">
+      <a class="tab" href="/" data-tab="trails" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19 L9 7 L13 14 L16 10 L21 19 Z" /></svg>
+        Trails
+      </a>
+      <span class="tab" data-tab="map">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6 L9 4 L15 6 L21 4 V18 L15 20 L9 18 L3 20 Z M9 4 V18 M15 6 V20" /></svg>
+        Map
+      </span>
+      <span class="tab" data-tab="saved">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3 H18 V21 L12 16 L6 21 Z" /></svg>
+        Saved
+        <output class="tab-badge" id="saved-badge" hidden>0</output>
+      </span>
+    </nav>
+  </body>
+</html>
