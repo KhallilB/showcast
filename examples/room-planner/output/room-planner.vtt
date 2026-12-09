@@ -1,16 +1,22 @@
 WEBVTT
 
-00:00:02.832 --> 00:00:06.237
-A seeded plan drawn in Canvas2D, with warm lamp light from a WebGL shader.
+00:00:04.783 --> 00:00:08.585
+Plot draws a seeded floor plan in Canvas2D and lights it with a WebGL shader.
 
-00:00:07.032 --> 00:00:10.234
-A click by app coordinates redlines the desk, even inside a scaled-down tablet frame.
+00:00:09.690 --> 00:00:12.692
+A click by app coordinates redlines the desk, inside a scaled-down tablet frame.
 
-00:00:10.982 --> 00:00:13.584
-Clearances show the 90 cm the desk chair needs.
+00:00:13.520 --> 00:00:16.323
+The title block reads back its size, wall offsets and clearance.
 
-00:00:16.349 --> 00:00:19.951
-At night, a 1.6× zoomed click lights the arc lamp: lit floor rises from 14% to 29%.
+00:00:18.239 --> 00:00:20.642
+Clearances hatch the 90 cm the chair needs to pull out.
 
-00:00:21.290 --> 00:00:24.292
-Saved as v1. The action bar and toast sit clear of the caption bar.
+00:00:25.692 --> 00:00:29.095
+A 1.6× zoomed click lights the arc lamp: lit floor climbs from 14% to 29%.
+
+00:00:31.088 --> 00:00:33.892
+Every lamp has a real switch too, so the keyboard reaches the same state.
+
+00:00:34.911 --> 00:00:37.715
+Saved as v1, with the toast clear of the caption bar.

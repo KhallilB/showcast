@@ -6,6 +6,9 @@ import { chromium } from 'playwright';
 import type { StudioStage } from '../../src/index.ts';
 import { createStudioStage } from '../../src/index.ts';
 import type { PlanPoint, RoomPlannerState } from './app/layout.ts';
+import { generateRoomLayout } from './app/layout.ts';
+import { PLOT_CARD_STYLES, plotIntroMarkup, plotOutroMarkup } from './cards.ts';
+import { renderPlotScore } from './score.ts';
 import { startRoomPlannerServer } from './serve.ts';
 
 // --smoke: short holds, fast pace, no soundtrack, temp output. CI runs this; it never records a full take.
@@ -21,6 +24,15 @@ const hold = (milliseconds: number) => (isSmoke ? Math.min(milliseconds, 300) : 
 const ZOOM_SCALE = 1.6;
 // Sub-pixel rounding only; a dropped fitScale or zoom term misses by tens of pixels.
 const CLICK_TOLERANCE_PX = 1.5;
+const KEYFRAMES = [
+  '01-plan.png',
+  '02-desk-selected.png',
+  '03-title-block.png',
+  '04-clearances.png',
+  '05-lamp-on.png',
+  '06-lamp-switch.png',
+  '07-layout-saved.png',
+];
 
 function assertClickLanded(state: RoomPlannerState, target: PlanPoint, label: string) {
   assert.ok(state.lastClick, `${label}: the plan saw no click.`);
@@ -48,7 +60,30 @@ async function readPlannerTarget(stage: StudioStage, itemId: string): Promise<Pl
   return target;
 }
 
+// Idle browsing while a caption plays: the cursor drifts over pieces like someone reading the plan.
+async function browsePlan(stage: StudioStage, itemIds: string[]) {
+  for (const itemId of itemIds) {
+    const target = await readPlannerTarget(stage, itemId);
+    const { viewport, camera } = await stage.page.evaluate(() =>
+      window.__showcast.getCameraAndViewport(),
+    );
+    const fitScale = viewport.fitScale || 1;
+    await stage.moveCursor(
+      viewport.left + (camera.translateX + target.x * camera.scale) * fitScale,
+      viewport.top + (camera.translateY + target.y * camera.scale) * fitScale,
+      hold(650),
+    );
+  }
+}
+
 async function main() {
+  const layout = generateRoomLayout();
+  const audioPath = isSmoke
+    ? null
+    : await renderPlotScore({
+        durationSeconds: 60,
+        referenceTrackPath: path.join(repoRoot, 'skills/showcast/assets/city-sunshine-cc0.mp3'),
+      });
   const { server, port, url } = await startRoomPlannerServer();
 
   try {
@@ -61,23 +96,16 @@ async function main() {
       breakpoint: 'tablet',
       fps: 60,
       pace: isSmoke ? 'fast' : 'normal',
-      audioPath: isSmoke
-        ? null
-        : path.join(repoRoot, 'skills/showcast/assets/city-sunshine-cc0.mp3'),
+      audioPath,
+      audioGain: 0.2,
       theme: {
         canvasBackground:
           'radial-gradient(120% 100% at 20% 12%, #3a2a14 0%, #1b1a1d 55%, #0b0b0d 100%)',
-        cardBackground:
-          'radial-gradient(110% 100% at 50% 25%, #3a2a14 0%, #161517 68%, #0b0b0d 100%)',
         windowBackground: '#f3efe6',
         accentColor: '#e9a23b',
       },
-      openingCard: {
-        eyebrow: 'Showcast · tablet breakpoint · 60fps',
-        title: 'Plot',
-        subtitle:
-          'A drawing-sheet room planner: Canvas2D plan, WebGL lamp light, coordinate clicks.',
-      },
+      openingCard: { title: 'Plot', markup: plotIntroMarkup(layout) },
+      cardStyles: PLOT_CARD_STYLES,
     });
 
     assert.ok(
@@ -93,55 +121,69 @@ async function main() {
       assert.equal(webglStatus, 'ready', 'Expected WebGL light cones to initialise.');
     }
 
-    await stage.sleep(hold(1200));
+    // The intro drafts the sheet over ~3s before lifting away.
+    await stage.sleep(hold(3300));
     await stage.captureKeyframe(keyframePath('00-opening-card.png'));
-    await stage.sleep(hold(1000));
-    await stage.hideCard(hold(600));
+    await stage.sleep(hold(500));
+    await stage.hideCard(hold(950));
 
-    await stage.narrate(
-      'A seeded plan drawn in Canvas2D, with warm lamp light from a WebGL shader.',
-      hold(3400),
-      { keyframePath: keyframePath('01-plan.png') },
-    );
+    await Promise.all([
+      stage.narrate(
+        'Plot draws a seeded floor plan in Canvas2D and lights it with a WebGL shader.',
+        hold(3800),
+        { keyframePath: keyframePath('01-plan.png'), settleMs: 1800 },
+      ),
+      browsePlan(stage, ['sofa', 'rug', 'bookshelf']),
+    ]);
 
     // 1.0× click: only the fitScale inverse is in play.
     const deskTarget = await readPlannerTarget(stage, 'desk');
     await stage.clickInAppAt(deskTarget.x, deskTarget.y, {
-      pauseBeforeMs: hold(420),
-      pauseAfterMs: hold(360),
+      pauseBeforeMs: hold(300),
+      pauseAfterMs: hold(420),
     });
     const deskState = await readPlannerState(stage);
     assert.equal(deskState.selectedId, 'desk', '1.0× click missed the desk.');
     assertClickLanded(deskState, deskTarget, '1.0× desk click');
     await stage.narrate(
-      'A click by app coordinates redlines the desk, even inside a scaled-down tablet frame.',
-      hold(3200),
+      'A click by app coordinates redlines the desk, inside a scaled-down tablet frame.',
+      hold(3000),
       { keyframePath: keyframePath('02-desk-selected.png') },
     );
 
+    await stage.zoomTo(stage.app.locator('.tb-selection'), 1.75, hold(800));
+    await stage.narrate(
+      'The title block reads back its size, wall offsets and clearance.',
+      hold(2800),
+      {
+        keyframePath: keyframePath('03-title-block.png'),
+      },
+    );
+    await stage.zoomReset(hold(700));
+
     await stage.glideAndClick(stage.app.getByRole('button', { name: 'Clearances' }), {
-      pauseBeforeMs: hold(360),
-      pauseAfterMs: hold(300),
+      pauseBeforeMs: hold(260),
+      pauseAfterMs: hold(500),
     });
-    await stage.narrate('Clearances show the 90 cm the desk chair needs.', hold(2600), {
-      keyframePath: keyframePath('03-clearances.png'),
+    await stage.narrate('Clearances hatch the 90 cm the chair needs to pull out.', hold(2400), {
+      keyframePath: keyframePath('04-clearances.png'),
     });
 
     await stage.glideAndClick(stage.app.getByRole('button', { name: 'Night' }), {
-      pauseBeforeMs: hold(360),
-      pauseAfterMs: hold(700),
+      pauseBeforeMs: hold(240),
+      pauseAfterMs: hold(1100),
     });
     const nightState = await readPlannerState(stage);
     assert.equal(nightState.scene, 'night', 'Night scene did not switch.');
 
     // 1.6× click: camera zoom and fitScale are both inverted.
-    await stage.zoomTo(stage.app.locator('#hotspot-arc-lamp'), ZOOM_SCALE, hold(700));
+    await stage.zoomTo(stage.app.locator('#hotspot-arc-lamp'), ZOOM_SCALE, hold(800));
     const { camera } = await stage.page.evaluate(() => window.__showcast.getCameraAndViewport());
     assert.equal(camera.scale, ZOOM_SCALE, 'Camera did not zoom before the lamp click.');
     const lampTarget = await readPlannerTarget(stage, 'arc-lamp');
     await stage.clickInAppAt(lampTarget.x, lampTarget.y, {
-      pauseBeforeMs: hold(420),
-      pauseAfterMs: hold(500),
+      pauseBeforeMs: hold(380),
+      pauseAfterMs: hold(700),
     });
     const lampState = await readPlannerState(stage);
     assertClickLanded(lampState, lampTarget, '1.6× lamp click');
@@ -151,53 +193,66 @@ async function main() {
       lampState.litCoveragePercent > nightState.litCoveragePercent,
       'Lit floor share did not rise with the arc lamp.',
     );
+    // Chained move: the camera travels from the lamp to the meter it just changed.
+    await stage.zoomTo(stage.app.locator('.tb-lighting'), 1.75, hold(900));
     await stage.narrate(
-      `At night, a 1.6× zoomed click lights the arc lamp: lit floor rises from ${nightState.litCoveragePercent}% to ${lampState.litCoveragePercent}%.`,
-      hold(3600),
-      { keyframePath: keyframePath('04-lamp-on.png') },
+      `A 1.6× zoomed click lights the arc lamp: lit floor climbs from ${nightState.litCoveragePercent}% to ${lampState.litCoveragePercent}%.`,
+      hold(3400),
+      { keyframePath: keyframePath('05-lamp-on.png') },
     );
-    await stage.zoomReset(hold(600));
+    await stage.zoomReset(hold(700));
 
-    await stage.glideAndClick(stage.app.getByRole('button', { name: 'Save layout' }), {
-      pauseBeforeMs: hold(380),
-      pauseAfterMs: hold(300),
+    await stage.glideAndClick(stage.app.getByRole('switch', { name: /Reading lamp/ }), {
+      pauseBeforeMs: hold(300),
+      pauseAfterMs: hold(500),
     });
-    await stage.app.locator('#toast.visible').waitFor({ timeout: 4000 });
-    assert.equal((await readPlannerState(stage)).savedCount, 1, 'Save layout did not register.');
+    const switchState = await readPlannerState(stage);
+    assert.ok(
+      !switchState.litLampIds.includes('reading-lamp'),
+      'Reading lamp switch did not turn it off.',
+    );
     await stage.narrate(
-      'Saved as v1. The action bar and toast sit clear of the caption bar.',
-      hold(3000),
+      'Every lamp has a real switch too, so the keyboard reaches the same state.',
+      hold(2800),
       {
-        keyframePath: keyframePath('05-layout-saved.png'),
+        keyframePath: keyframePath('06-lamp-switch.png'),
       },
     );
 
-    await stage.showClosingCard({
-      eyebrow: 'Showcast · examples/room-planner',
-      leadIn: 'Record it yourself.',
-      title: 'Plan the take. Click by coordinates.',
-      command: 'npm run demo:room-planner',
-      holdMs: hold(3400),
-      keyframePath: keyframePath('99-closing.png'),
+    await stage.glideAndClick(stage.app.getByRole('button', { name: 'Save layout' }), {
+      pauseBeforeMs: hold(320),
+      pauseAfterMs: hold(300),
     });
+    await stage.app.locator('#toast.visible').waitFor({ timeout: 4000 });
+    const savedState = await readPlannerState(stage);
+    assert.equal(savedState.savedCount, 1, 'Save layout did not register.');
+    await stage.narrate('Saved as v1, with the toast clear of the caption bar.', hold(2800), {
+      keyframePath: keyframePath('07-layout-saved.png'),
+    });
+
+    // Keyframe after the outro's lamps and stamp have landed (~2.6s), not at the default 1.1s.
+    await stage.showClosingCard({
+      title: 'Plot',
+      markup: plotOutroMarkup(layout, savedState.litCoveragePercent),
+      fadeSeconds: 4,
+      holdMs: hold(2800),
+    });
+    await stage.captureKeyframe(keyframePath('99-closing.png'));
+    await stage.sleep(hold(1900));
 
     const result = await stage.finish({
       outDir,
       baseName: 'room-planner',
-      musicCredit: isSmoke ? null : '"City Sunshine" by Kevin MacLeod (CC0 1.0 Public Domain)',
+      musicCredit: isSmoke
+        ? null
+        : 'Original score, composed in code for Plot (examples/room-planner/score.ts)',
     });
 
     assert.deepEqual(result.errors, [], 'The take logged page errors.');
     for (const filePath of [result.mp4Path, result.webmPath, result.vttPath, result.scriptPath]) {
       assert.ok(fs.statSync(filePath).size > 0, `Expected non-empty ${filePath}`);
     }
-    for (const name of [
-      '01-plan.png',
-      '02-desk-selected.png',
-      '03-clearances.png',
-      '04-lamp-on.png',
-      '05-layout-saved.png',
-    ]) {
+    for (const name of KEYFRAMES) {
       assert.ok(fs.statSync(keyframePath(name)).size > 1000, `Expected keyframe ${name}`);
     }
 

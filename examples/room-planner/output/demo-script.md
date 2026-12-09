@@ -2,15 +2,17 @@
 
 - Resolution: `1920×1080` (16:9 studio stage) @ `60fps`
 - App Breakpoint: `768×1024`
-- Duration: ~28s
+- Duration: ~42s
 - Video: `room-planner.webm` + `room-planner.mp4`
 - Captions: `room-planner.vtt`
-- Music: "City Sunshine" by Kevin MacLeod (CC0 1.0 Public Domain)
+- Music: Original score, composed in code for Plot (examples/room-planner/score.ts)
 
 | Timestamp | Narration |
 | --- | --- |
-| `00:03–00:06` | A seeded plan drawn in Canvas2D, with warm lamp light from a WebGL shader. |
-| `00:07–00:10` | A click by app coordinates redlines the desk, even inside a scaled-down tablet frame. |
-| `00:11–00:14` | Clearances show the 90 cm the desk chair needs. |
-| `00:16–00:20` | At night, a 1.6× zoomed click lights the arc lamp: lit floor rises from 14% to 29%. |
-| `00:21–00:24` | Saved as v1. The action bar and toast sit clear of the caption bar. |
+| `00:05–00:09` | Plot draws a seeded floor plan in Canvas2D and lights it with a WebGL shader. |
+| `00:10–00:13` | A click by app coordinates redlines the desk, inside a scaled-down tablet frame. |
+| `00:14–00:16` | The title block reads back its size, wall offsets and clearance. |
+| `00:18–00:21` | Clearances hatch the 90 cm the chair needs to pull out. |
+| `00:26–00:29` | A 1.6× zoomed click lights the arc lamp: lit floor climbs from 14% to 29%. |
+| `00:31–00:34` | Every lamp has a real switch too, so the keyboard reaches the same state. |
+| `00:35–00:38` | Saved as v1, with the toast clear of the caption bar. |
