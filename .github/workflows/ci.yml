@@ -35,6 +35,9 @@ jobs:
       - name: Run room-planner demo (smoke)
         run: npm run demo:room-planner -- --smoke
 
+      - name: Run api-monitor demo (smoke)
+        run: npm run demo:api-monitor -- --smoke
+
   gitleaks:
     name: Secret Scan
     runs-on: ubuntu-latest

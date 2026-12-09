@@ -1,0 +1,22 @@
+WEBVTT
+
+00:00:03.665 --> 00:00:06.550
+Pulse watches checkout-api: throughput, p95 and errors sweep like vital signs.
+
+00:00:08.009 --> 00:00:10.412
+Typing narrows 11 routes to 2. Checkout's p95 sits at 742 ms.
+
+00:00:11.101 --> 00:00:12.303
+The trace API answers in about a second, and the stage waits for it.
+
+00:00:12.407 --> 00:00:14.810
+POST /v1/checkout took 742 ms. One span glows amber.
+
+00:00:16.686 --> 00:00:19.409
+Up close: the provider answered 429, Pulse backed off 250 ms, and the retry passed.
+
+00:00:20.366 --> 00:00:22.929
+The readout: 528 ms, 3.8× its baseline, 71% of the request.
+
+00:00:24.882 --> 00:00:27.285
+Alert armed: Pulse pages on-call when checkout p95 passes 400 ms.

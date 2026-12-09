@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pulse · checkout-api</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/main.ts"></script>
+  </head>
+  <body>
+    <div class="monitor">
+      <header class="topbar">
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 40 16" aria-hidden="true">
+            <path d="M0 9 H11 L14 4 L18 14 L22 1 L25 9 H40" />
+          </svg>
+          <span class="wordmark">Pulse</span>
+        </div>
+        <nav class="scope" aria-label="Scope">
+          <span>checkout-api</span>
+          <span class="scope-sep" aria-hidden="true">/</span>
+          <span>prod</span>
+          <span class="scope-sep" aria-hidden="true">/</span>
+          <span aria-current="page">eu-west-1</span>
+        </nav>
+        <div class="topbar-meta">
+          <span class="rec-badge" id="rec-badge" hidden>Rec</span>
+          <span class="window-chip">Last 15 min</span>
+          <span class="live-chip"><i aria-hidden="true"></i>Live</span>
+        </div>
+      </header>
+
+      <section class="vitals" aria-label="Vital signs">
+        <div class="channel" data-channel="rpm">
+          <div class="channel-copy">
+            <span class="label">Throughput</span>
+            <output class="channel-value" id="vital-rpm">–</output>
+            <span class="channel-unit">req / min</span>
+          </div>
+          <canvas class="channel-trace" aria-hidden="true"></canvas>
+        </div>
+        <div class="channel" data-channel="p95">
+          <div class="channel-copy">
+            <span class="label">Latency p95</span>
+            <output class="channel-value" id="vital-p95">–</output>
+            <span class="channel-unit">ms · all routes</span>
+          </div>
+          <canvas class="channel-trace" aria-hidden="true"></canvas>
+        </div>
+        <div class="channel" data-channel="err">
+          <div class="channel-copy">
+            <span class="label">Errors</span>
+            <output class="channel-value" id="vital-err">–</output>
+            <span class="channel-unit">% of requests</span>
+          </div>
+          <canvas class="channel-trace" aria-hidden="true"></canvas>
+        </div>
+      </section>
+
+      <main class="bay">
+        <aside class="routes" aria-label="Routes">
+          <div class="filter">
+            <label class="label" for="route-filter">Filter routes</label>
+            <div class="filter-field">
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.5" />
+                <path d="M10.5 10.5 14 14" />
+              </svg>
+              <input
+                id="route-filter"
+                type="search"
+                placeholder="path, method or service"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <kbd aria-hidden="true">/</kbd>
+            </div>
+          </div>
+          <div class="routes-head" aria-hidden="true">
+            <span>Route</span>
+            <span>24m</span>
+            <span>p95</span>
+          </div>
+          <ul class="route-list" id="route-list" role="listbox" aria-label="Routes"></ul>
+          <p class="routes-empty" id="routes-empty" hidden>No route matches that filter.</p>
+          <p class="routes-count" id="routes-count"></p>
+        </aside>
+
+        <section
+          class="waterfall"
+          id="waterfall"
+          data-state="loading"
+          aria-busy="true"
+          aria-label="Trace waterfall"
+        >
+          <header class="wf-head">
+            <div class="wf-title">
+              <span class="label">Trace</span>
+              <h1 id="trace-title">Acquiring…</h1>
+            </div>
+            <dl class="wf-stats">
+              <div><dt>Total</dt><dd id="trace-total">–</dd></div>
+              <div><dt>Status</dt><dd id="trace-status">–</dd></div>
+              <div><dt>Trace ID</dt><dd id="trace-id">–</dd></div>
+            </dl>
+          </header>
+          <div class="wf-axis" id="wf-axis" aria-hidden="true"></div>
+          <div class="wf-body">
+            <div class="wf-rows" id="wf-rows" role="listbox" aria-label="Spans"></div>
+            <div class="wf-skeleton" aria-hidden="true">
+              <i style="--row: 0; --w: 92%"></i>
+              <i style="--row: 1; --w: 18%"></i>
+              <i style="--row: 2; --w: 34%"></i>
+              <i style="--row: 3; --w: 12%"></i>
+              <i style="--row: 4; --w: 46%"></i>
+              <i style="--row: 5; --w: 28%"></i>
+              <i style="--row: 6; --w: 60%"></i>
+              <i style="--row: 7; --w: 22%"></i>
+              <span class="wf-scanline"></span>
+              <span class="wf-acquiring">Acquiring trace</span>
+            </div>
+          </div>
+        </section>
+
+        <aside class="readout" id="readout" aria-label="Span readout">
+          <span class="label">Span</span>
+          <h2 class="span-name" id="span-name">–</h2>
+          <p class="span-service" id="span-service">–</p>
+          <p class="span-duration"><span id="span-duration">–</span><span class="unit">ms</span></p>
+          <div class="span-share">
+            <div class="share-track" aria-hidden="true"><i id="share-fill"></i></div>
+            <span id="span-share">–</span>
+          </div>
+          <dl class="span-specs">
+            <div><dt>Baseline p95</dt><dd id="span-baseline">–</dd></div>
+            <div><dt>Delta</dt><dd id="span-delta">–</dd></div>
+            <div><dt>Status</dt><dd id="span-status">–</dd></div>
+            <div><dt>Starts at</dt><dd id="span-start">–</dd></div>
+          </dl>
+          <p class="span-note" id="span-detail"></p>
+          <button type="button" class="button-arm" id="arm-alert" aria-pressed="false">
+            Arm alert · p95 &gt; 400 ms
+          </button>
+        </aside>
+      </main>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <svg viewBox="0 0 40 16" aria-hidden="true"><path d="M0 9 H11 L14 4 L18 14 L22 1 L25 9 H40" /></svg>
+      <span id="toast-text"></span>
+    </div>
+  </body>
+</html>

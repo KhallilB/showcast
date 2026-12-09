@@ -46,7 +46,9 @@
     "check": "npm run lint && npm run typecheck && npm run build && npm test",
     "demo": "npm run demo:room-planner",
     "demo:room-planner": "node examples/room-planner/record.ts",
-    "demo:serve:room-planner": "node examples/room-planner/serve.ts"
+    "demo:api-monitor": "node examples/api-monitor/record.ts",
+    "demo:serve:room-planner": "node examples/room-planner/serve.ts",
+    "demo:serve:api-monitor": "node examples/api-monitor/serve.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
