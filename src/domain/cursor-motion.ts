@@ -1,3 +1,5 @@
+import { seededRandom } from './random.ts';
+
 export interface CursorPoint {
   x: number;
   y: number;
@@ -84,14 +86,4 @@ function quadraticPoint(start: CursorPoint, control: CursorPoint, end: CursorPoi
 
 function lerpPoint(start: CursorPoint, end: CursorPoint, t: number): CursorPoint {
   return { x: start.x + (end.x - start.x) * t, y: start.y + (end.y - start.y) * t };
-}
-
-function seededRandom(seed: number): () => number {
-  let state = (seed * 0x9e3779b1) >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let mixed = Math.imul(state ^ (state >>> 15), state | 1);
-    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
-  };
 }

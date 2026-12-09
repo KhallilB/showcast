@@ -77,7 +77,8 @@ console.log(result);
 | `speed` | `number` | From `pace` | Numeric speed multiplier (`0.25–3.0`) overriding `pace`. Scales transitions, typing, and holds without shifting audio pitch. |
 | `deviceScaleFactor` | `number` | `2` (`1` at `1440p+`) | Backing pixel density so `1.6×` zooms stay crisp while `1440p@60` stays locked at `60fps`. |
 | `videoBitsPerSecond` | `number` | Auto (`1.8–16 Mbps`) | Scales automatically with `width × height × fps` unless overridden. |
-| `audioPath` | `string \| null` | `null` | Path to an `.mp3` soundtrack played with a `3.5s` S-curve fade-in. |
+| `audioPath` | `string \| null` | `null` | Path to your own soundtrack (`.mp3`, `.wav`, `.m4a`), played with a `3.5s` S-curve fade-in. Wins over `music`. |
+| `music` | `{ style, seed?, durationSeconds? } \| null` | `null` | Original music generated in the browser and cached in the temp folder, so nothing is downloaded or licensed. `style` is `'warm-house'`, `'bright-pop'`, `'tech-pulse'`, `'lofi'` or `'ambient'`; each `seed` is a different variation (key, tempo, progression, patterns, hook). Loops if the take is longer than `durationSeconds` (default `90`). |
 | `audioGain` | `number` | `0.16` | Peak soundtrack volume (`0.0` to `1.0`). |
 | `openingCard` | `OpeningCardContent \| null` | `null` | Full-frame animated title card shown on Frame 0 so startup never flashes. |
 | `theme` | `StudioTheme` | Indigo obsidian | Customizes `canvasBackground`, `cardBackground`, `windowBackground`, and `accentColor`. |

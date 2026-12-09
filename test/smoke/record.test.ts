@@ -44,6 +44,7 @@ test('createStudioStage records a live local app end-to-end into WebM, MP4, VTT,
         title: 'Signal Desk',
         subtitle: 'Verifying Studio stage capture.',
       },
+      music: { style: 'ambient', seed: 2, durationSeconds: 8 },
     });
 
     await stage.app.getByRole('heading', { name: 'Harbor Signal Desk' }).waitFor({ timeout: 8000 });
@@ -73,6 +74,8 @@ test('createStudioStage records a live local app end-to-end into WebM, MP4, VTT,
     assert.ok(result.captureMode === 'direct-gpu' || result.captureMode === 'screencast-fallback');
     assert.ok(result.webmBytes > 1000, 'Expected non-empty WebM file');
     assert.ok(result.mp4Bytes > 1000, 'Expected non-empty MP4 file');
+    // 'soun' is the MP4 handler type of an audio track: the generated score was captured.
+    assert.ok(fs.readFileSync(result.mp4Path).includes('soun'), 'Expected an audio track');
     const keyframeBytes = fs.readFileSync(path.join(outDir, 'keyframes/01-active.png'));
     assert.ok(keyframeBytes.byteLength > 1000, 'Expected non-empty extracted PNG keyframe');
     assert.equal(keyframeBytes.subarray(0, 4).toString('hex'), '89504e47');

@@ -14,6 +14,7 @@ import type {
 } from '../../domain/types.ts';
 import '../../shell/bridge.ts';
 import { buildStudioHostHtml } from '../../shell/build-shell-html.ts';
+import { renderScoreToFile } from '../audio/render-score.ts';
 import { finishRecording } from './finish-recording.ts';
 import { launchBrowserWithGpuCapture } from './launch-browser.ts';
 import { installStageRoutes } from './route-handler.ts';
@@ -39,6 +40,7 @@ export async function createStudioStage(
     deviceScaleFactor,
     videoBitsPerSecond,
     audioPath = null,
+    music = null,
     audioGain = 0.16,
     openingCard = null,
     theme = {},
@@ -68,7 +70,6 @@ export async function createStudioStage(
   const appOrigin = new URL(appUrl).origin;
   const studioShellUrl = `${appOrigin}/__showcast`;
   const studioAudioUrl = `${appOrigin}/__showcast-audio/track.mp3`;
-  const hasAudioTrack = Boolean(audioPath && fs.existsSync(audioPath));
 
   const shellHtml = buildStudioHostHtml({
     appUrl,
@@ -80,6 +81,16 @@ export async function createStudioStage(
     cardStyles,
   });
   const browser = await launchBrowserWithGpuCapture(chromium);
+  let soundtrackPath = audioPath;
+  if (!soundtrackPath && music) {
+    try {
+      soundtrackPath = await renderScoreToFile(browser, { durationSeconds: 90, ...music });
+    } catch (error) {
+      await browser.close().catch(() => {});
+      throw error;
+    }
+  }
+  const hasAudioTrack = Boolean(soundtrackPath && fs.existsSync(soundtrackPath));
 
   const openStageContext = async (enableRecordVideo: boolean) => {
     const nextContext = await browser.newContext({
@@ -108,7 +119,7 @@ export async function createStudioStage(
       shellUrl: studioShellUrl,
       shellHtml,
       audioUrl: studioAudioUrl,
-      audioPath: hasAudioTrack ? audioPath : null,
+      audioPath: hasAudioTrack ? soundtrackPath : null,
       onRoute,
     });
 

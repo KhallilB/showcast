@@ -14,6 +14,15 @@ export {
   scaleDurationMs,
 } from './domain/presets.ts';
 export type {
+  ScoreMix,
+  ScoreNote,
+  ScorePlan,
+  ScoreRequest,
+  ScoreStyle,
+  ScoreVoice,
+} from './domain/score.ts';
+export { planScore, SCORE_STYLES } from './domain/score.ts';
+export type {
   BoundingBox,
   BreakpointInput,
   BreakpointPreset,
@@ -47,6 +56,7 @@ export { allowStudioIframe } from './runtime/stage/route-handler.ts';
 export type {
   ClickOptions,
   NarrateOptions,
+  StageMusic,
   StudioRouteHelpers,
   StudioStage,
   StudioStageOptions,

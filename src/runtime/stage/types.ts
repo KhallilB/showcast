@@ -1,5 +1,6 @@
 import type { BrowserContext, Frame, FrameLocator, Locator, Page, Route } from 'playwright-core';
 import type { stripFrameBlockingHeaders } from '../../domain/headers.ts';
+import type { ScoreStyle } from '../../domain/score.ts';
 import type {
   BoundingBox,
   BreakpointInput,
@@ -21,6 +22,14 @@ export interface StudioRouteHelpers {
   stripFrameBlockingHeaders: typeof stripFrameBlockingHeaders;
 }
 
+export interface StageMusic {
+  style: ScoreStyle;
+  // Each seed is a different variation of the style.
+  seed?: number;
+  // Loops if the take runs longer; the stage fades it out at finish.
+  durationSeconds?: number;
+}
+
 export interface StudioStageOptions {
   appUrl: string;
   title?: string;
@@ -34,7 +43,10 @@ export interface StudioStageOptions {
   speed?: number;
   deviceScaleFactor?: number;
   videoBitsPerSecond?: number;
+  // Your own track; wins over `music`.
   audioPath?: string | null;
+  // Original generated music, rendered once and cached; no download needed.
+  music?: StageMusic | null;
   audioGain?: number;
   openingCard?: OpeningCardContent | null;
   theme?: StudioTheme;
