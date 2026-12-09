@@ -163,14 +163,24 @@ async function main() {
 
     const waterfall = stage.app.locator('#waterfall');
     const waterfallReady = stage.app.locator('#waterfall[data-state="ready"] .wf-rows');
-    const narrateFrame = async (text: string, holdMs: number, name: string, settleMs = 260) => {
+    const narrateFrame = async (
+      label: string,
+      text: string,
+      holdMs: number,
+      name: string,
+      settleMs = 260,
+    ) => {
       await waterfallReady.waitFor({ state: 'visible', timeout: 5000 });
       assert.equal(
         await waterfall.getAttribute('data-state'),
         'ready',
         `${name}: skeleton showing.`,
       );
-      await stage.narrate(text, hold(holdMs), { keyframePath: keyframePath(name), settleMs });
+      await stage.narrate(text, hold(holdMs), {
+        label,
+        keyframePath: keyframePath(name),
+        settleMs,
+      });
     };
 
     // Scanlines settle and bars rise by ~2.3s; the scanline wipe takes 380ms.
@@ -187,7 +197,8 @@ async function main() {
     };
     await Promise.all([
       narrateFrame(
-        'Pulse watches checkout-api: throughput, p95 and errors sweep like vital signs.',
+        'Live app',
+        'Pulse shows the health of every API route.',
         3600,
         '01-overview.png',
         1500,
@@ -201,7 +212,8 @@ async function main() {
     const filtered = await readPulseState(stage);
     assert.deepEqual(filtered.visibleRouteIds, [SLOW_ROUTE_ID, 'post-checkout-confirm']);
     await narrateFrame(
-      `Typing narrows ${telemetry.routes.length} routes to 2. Checkout's p95 sits at ${slowRoute.p95Ms} ms.`,
+      'Typing',
+      `Typing “checkout” leaves **2** of ${telemetry.routes.length} routes.`,
       3000,
       '02-filtered.png',
     );
@@ -209,14 +221,14 @@ async function main() {
     await glideClickAndVerify(stage, stage.app.locator(`#route-${SLOW_ROUTE_ID}`), 'Route click');
     assert.equal(await waterfall.getAttribute('data-state'), 'loading', 'Skeleton never showed.');
     await Promise.all([
-      stage.narrate(
-        'The trace API answers in about a second, and the stage waits for it.',
-        hold(1500),
-      ),
+      stage.narrate('The trace takes about a second to load.', hold(1500), {
+        label: 'Waits for data',
+      }),
       waterfallReady.waitFor({ state: 'visible', timeout: 5000 }),
     ]);
     await narrateFrame(
-      `${slowRouteLabel} took ${slowTrace.totalMs} ms. One span glows amber.`,
+      'Loaded trace',
+      `The payment step takes **${slowSpan.durationMs} ms**.`,
       3000,
       '03-trace.png',
       900,
@@ -238,7 +250,8 @@ async function main() {
     const firstCamera = (await readCameraAndViewport(stage)).camera;
     assert.equal(firstCamera.scale, 1.7, 'First zoom did not land.');
     await narrateFrame(
-      'Up close: the provider answered 429, Pulse backed off 250 ms, and the retry passed.',
+      'Zoom',
+      'The first payment call failed and was **retried**.',
       3400,
       '04-span-zoom.png',
     );
@@ -253,7 +266,8 @@ async function main() {
     assert.notEqual(secondCamera.translateX, firstCamera.translateX, 'Chained zoom did not pan.');
     const ratio = (slowSpan.durationMs / slowSpan.baselineP95Ms).toFixed(1);
     await narrateFrame(
-      `The readout: ${slowSpan.durationMs} ms, ${ratio}× its baseline, ${Math.round((slowSpan.durationMs / slowTrace.totalMs) * 100)}% of the request.`,
+      'Second zoom',
+      `The retry made this step **${ratio}×** slower than usual.`,
       3200,
       '05-readout.png',
     );
@@ -266,7 +280,8 @@ async function main() {
     await stage.app.locator('#toast.visible').waitFor({ timeout: 3000 });
     await pointAt(stage, stage.app.locator('.route-alert'), { x: 34, y: 16 });
     await narrateFrame(
-      `Alert armed: Pulse pages on-call when checkout p95 passes ${ALERT_THRESHOLD_MS} ms.`,
+      'Click while zoomed',
+      `Pulse will alert when checkout passes **${ALERT_THRESHOLD_MS} ms**.`,
       3000,
       '06-alert-armed.png',
     );
