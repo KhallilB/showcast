@@ -60,6 +60,8 @@ export interface ClickOptions {
 }
 
 export interface NarrateOptions {
+  // Two to four plain words naming what is on screen, shown above the line.
+  label?: string;
   keyframePath?: string | null;
   settleMs?: number;
 }

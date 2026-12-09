@@ -15,9 +15,11 @@ Most automated product videos fail for predictable reasons: captions cover up th
 
 ## 3. Write plain, grounded captions
 
-- **Describe what's on screen in everyday words.** Aim for one or two short lines (`under 115 characters`) that tell the viewer what just happened and why they care.
+- **Give each caption a label and a line.** The `label` is 2–4 plain words naming what is on screen, such as `Zoom` or `Typing`. The line says what just happened in one idea, under about 50 characters.
+- **Use simple, everyday words.** Explain it the way you would to a colleague. Skip slogans, wordplay and punchy phrasing unless you want that style.
+- **Highlight one value.** Wrap the number or result that matters in `**…**`. It shows in the accent color, and as `<b>` in the `.vtt` file.
 - **Cut marketing filler and robotic punctuation.** Skip words like *seamlessly*, *effortlessly*, *supercharge*, or *empower*. Avoid exclamation marks, em-dashes, and raw file paths unless they appear directly in the UI.
-- **Hold each caption for `3.0–3.8 seconds` (before `pace` scaling).** Viewers need two seconds to read the line and one second to watch the UI state it points at.
+- **Let the stage time the reading.** `narrate` holds a caption at least as long as it takes to read, about 17 characters a second, even at a fast `pace`. If a beat feels slow, shorten the line rather than the hold.
 - **Make the opening and closing cards look different.** Many embeds loop automatically. Give your closing card a distinct headline and a concrete command or URL pill so viewers can tell where the video ends.
 
 ## 4. Treat keyframe inspection as a bug gate

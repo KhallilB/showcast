@@ -30,7 +30,7 @@ Read [references/director-rules.md](references/director-rules.md) before writing
   - `pace`: `'brisk'` (`1.25×` for READMEs), `'normal'` (`1.0×`), `'calm'` (`0.85×`), or `'fast'` (`1.5×`).
 - Plan one continuous story before recording:
   1. **Opening card (`~2.5s`):** Eyebrow, product name, and one plain sentence naming the problem or hook.
-  2. **Product beats (`3.0–3.8s` per caption):** Drive real UI interactions in order. Pair zoomed details (`1.35×–1.72×`) with `zoomReset()` before moving across the screen.
+  2. **Product beats (one short caption each):** Drive real UI interactions in order. Pair zoomed details (`1.35×–1.72×`) with `zoomReset()` before moving across the screen.
   3. **Closing card (`~3.5s`):** Distinct headline and command or URL pill so looping video players never look duplicated.
 
 ### 3. Script the walkthrough with `createStudioStage`
@@ -65,7 +65,8 @@ await stage.captureKeyframe(`${outDir}/keyframes/00-opening.png`);
 await stage.sleep(1200);
 await stage.hideCard();
 
-await stage.narrate('Plain-English caption describing what is happening on screen.', 3400, {
+await stage.narrate('The dashboard shows **3** open orders.', 3400, {
+  label: 'Live app',
   keyframePath: `${outDir}/keyframes/01-overview.png`,
 });
 

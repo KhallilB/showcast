@@ -1,3 +1,9 @@
+import {
+  CAPTION_REVEAL_DELAY_MS,
+  CAPTION_WORD_RISE_MS,
+  CAPTION_WORD_STAGGER_MS,
+} from '../domain/captions.ts';
+
 export interface ShellStyleTokens {
   accentColor: string;
   windowBackground: string;
@@ -123,19 +129,20 @@ export function buildShellStyles({
     #studio-caption {
       position: fixed;
       left: 50%;
-      bottom: 16px;
+      bottom: 14px;
       transform: translate3d(-50%, 6px, 0);
       z-index: 99990;
+      display: grid;
+      justify-items: center;
+      gap: 5px;
       max-width: min(86vw, 1280px);
-      min-width: min(480px, 88vw);
-      padding: 13px 26px;
+      padding: 10px 26px 12px;
       border-radius: 14px;
-      background: rgba(9, 13, 24, 0.96);
-      border: 1.5px solid rgba(165, 180, 252, 0.45);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+      background: rgba(9, 13, 24, 0.92);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
       color: #ffffff;
-      font: 600 clamp(16px, 1.3vw, 22px)/1.35 -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
-      letter-spacing: -0.015em;
+      font: 600 clamp(18px, 1.5vw, 28px)/1.25 -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+      letter-spacing: -0.01em;
       text-align: center;
       opacity: 0;
       will-change: transform, opacity;
@@ -147,6 +154,25 @@ export function buildShellStyles({
     #studio-caption.visible {
       opacity: 1;
       transform: translate3d(-50%, 0, 0);
+    }
+    #studio-caption .caption-label {
+      font: 700 clamp(11px, 0.72vw, 14px)/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: ${accentColor};
+    }
+    #studio-caption strong { color: ${accentColor}; font-weight: 700; }
+    #studio-caption .caption-word {
+      display: inline-block;
+      white-space: pre;
+      opacity: 0;
+      transform: translate3d(0, 7px, 0);
+    }
+    #studio-caption.visible .caption-word {
+      opacity: 1;
+      transform: none;
+      transition: opacity 200ms ease-out, transform ${CAPTION_WORD_RISE_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      transition-delay: calc(${CAPTION_REVEAL_DELAY_MS}ms + var(--word) * ${CAPTION_WORD_STAGGER_MS}ms);
     }
     #studio-cursor {
       position: fixed;

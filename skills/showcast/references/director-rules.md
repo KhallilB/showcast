@@ -16,10 +16,13 @@ Follow these rules on every recording so your walkthrough reads like a calm, hum
 - **Type at human speed:** Always use `await stage.typeText(locator, text)` (`pressSequentially`). Never use `.fill()` on camera—instant text insertion flashes selection highlights.
 
 ## 3. Caption and title-card writing
-- **Plain, direct English:** Keep each caption to 1–2 short lines (`≤ 115` characters) naming what is visibly happening and why it matters.
-- **Skip hype and robotic punctuation:** No em-dashes (`—`), no exclamation marks, no internal ticket IDs or raw file paths unless shown on screen, and no marketing filler (`seamlessly`, `effortlessly`, `supercharge`, `empower`, `magic`, `next-gen`).
-- **Distinct opening and closing cards:** Give the closing card a different headline and a concrete command or URL pill so looping players have a clear ending.
-- **Comfortable reading pace:** Hold each caption for `3,000–3,800 ms` (before `pace` scaling).
+- **Label plus line:** Pass `label` with 2–4 plain words naming what is on screen (`Zoom`, `Typing`, `Click while zoomed`). Keep the line to one idea in `≤ 50` characters.
+- **Simple words:** Write the way you would explain it to a colleague. Use short, everyday words. No slogans, wordplay or punchy phrasing unless the user asks for it.
+- **One highlight:** Wrap the one number or result that matters in `**…**`. Never more than one.
+- **Say what happened, not how:** "The payment step takes **528 ms**", not "The readout: 528 ms, 3.8× its baseline".
+- **No hype or robotic punctuation:** No em-dashes, exclamation marks, ticket IDs, raw file paths, or filler (`seamlessly`, `supercharge`, `magic`).
+- **Reading time is automatic:** `narrate` holds each caption at least as long as it takes to read (about 17 characters a second), even at `brisk`. If a beat drags, shorten the line.
+- **Distinct closing card:** Give it a different headline and a command or URL pill so looping players have a clear ending.
 
 ## 4. Fidelity, encoding, and audio
 - **Wait for real paint readiness:** Wait for fonts, headings, and canvases to finish painting behind the opening card before calling `hideCard()`.

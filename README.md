@@ -65,7 +65,8 @@ await stage.app.getByRole('main').waitFor();
 await stage.sleep(1400);
 await stage.hideCard();
 
-await stage.narrate('Start on the main dashboard to see everything waiting for review.', 3400, {
+await stage.narrate('The dashboard shows **4** items waiting for review.', 3400, {
+  label: 'Live app',
   keyframePath: path.join(outDir, 'keyframes/01-dashboard.png'),
 });
 

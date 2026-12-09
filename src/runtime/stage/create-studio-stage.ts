@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { BrowserType, Locator } from 'playwright-core';
 import { computeZoomTransform } from '../../domain/camera.ts';
+import { captionReadingMs, captionRevealMs, parseCaptionWords } from '../../domain/captions.ts';
 import { planCursorGlide } from '../../domain/cursor-motion.ts';
 import { resolvePacingSpeed, resolveStageLayout, scaleDurationMs } from '../../domain/presets.ts';
 import type {
@@ -310,19 +311,36 @@ export async function createStudioStage(
     narrate: async (
       text: string,
       holdMs = 3200,
-      { keyframePath = null, settleMs = 240 }: NarrateOptions = {},
+      { label, keyframePath = null, settleMs = 240 }: NarrateOptions = {},
     ) => {
       const beginMs = Date.now() - recordingStartMs;
-      await page.evaluate((captionText) => window.__showcast.setCaption(captionText), text);
+      // Pace may shorten a hold, but never below the time it takes to read the caption.
+      const shownMs = Math.max(
+        scaleDurationMs(holdMs, resolvedSpeed),
+        captionReadingMs(text, label),
+      );
+      await page.evaluate(
+        (caption) => window.__showcast.setCaption(caption.segments, caption.label),
+        { segments: parseCaptionWords(text), label: label ?? null },
+      );
       if (keyframePath) {
-        const waitBeforeShot = Math.min(settleMs, holdMs);
-        await sleep(waitBeforeShot);
+        // CSS reveal time is not pace-scaled; the shot waits until every word has risen.
+        const waitBeforeShot = Math.min(
+          Math.max(scaleDurationMs(settleMs, resolvedSpeed), captionRevealMs(text)),
+          shownMs,
+        );
+        await rawSleep(waitBeforeShot);
         await captureKeyframe(keyframePath);
-        await sleep(Math.max(0, holdMs - waitBeforeShot));
+        await rawSleep(shownMs - waitBeforeShot);
       } else {
-        await sleep(holdMs);
+        await rawSleep(shownMs);
       }
-      cues.push({ beginMs, endMs: Date.now() - recordingStartMs, text });
+      cues.push({
+        beginMs,
+        endMs: Date.now() - recordingStartMs,
+        text,
+        ...(label ? { label } : {}),
+      });
     },
     showClosingCard: async ({
       eyebrow = '',
@@ -338,7 +356,7 @@ export async function createStudioStage(
       await page.evaluate(
         (card) => {
           window.__showcast.showCursor(false);
-          window.__showcast.setCaption('');
+          window.__showcast.setCaption([]);
           window.__showcast.fadeOutAudio(card.fadeSeconds);
           window.__showcast.showClosingCard(
             card.eyebrow,

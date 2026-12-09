@@ -1,5 +1,19 @@
 export { computeZoomTransform } from './domain/camera.ts';
-export { formatVttTimestamp, renderScriptMarkdown, renderWebVtt } from './domain/captions.ts';
+export type { CaptionSegment } from './domain/captions.ts';
+export {
+  CAPTION_READING_CPS,
+  CAPTION_REVEAL_DELAY_MS,
+  CAPTION_WORD_RISE_MS,
+  CAPTION_WORD_STAGGER_MS,
+  captionPlainText,
+  captionReadingMs,
+  captionRevealMs,
+  formatVttTimestamp,
+  parseCaptionEmphasis,
+  parseCaptionWords,
+  renderScriptMarkdown,
+  renderWebVtt,
+} from './domain/captions.ts';
 export type { CursorGlide, CursorGlideOptions, CursorPoint } from './domain/cursor-motion.ts';
 export { minimumJerk, planCursorGlide } from './domain/cursor-motion.ts';
 export { stripFrameBlockingHeaders } from './domain/headers.ts';

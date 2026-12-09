@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { chromium } from 'playwright';
-import { createStudioStage } from '../../src/index.ts';
+import { captionReadingMs, createStudioStage } from '../../src/index.ts';
 
 test('createStudioStage records a live local app end-to-end into WebM, MP4, VTT, and Markdown', async () => {
   const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'walkthrough-smoke-'));
@@ -54,10 +54,24 @@ test('createStudioStage records a live local app end-to-end into WebM, MP4, VTT,
       pauseAfterMs: 120,
     });
     await stage.zoomTo(stage.app.locator('#status'), 1.4, 200);
-    await stage.narrate('Beacon switches from standby to active.', 600, {
+    const caption = { label: 'Click and zoom', text: 'The beacon is now **active**.' };
+    await stage.narrate(caption.text, 600, {
+      label: caption.label,
       keyframePath: path.join(outDir, 'keyframes/01-active.png'),
       settleMs: 100,
     });
+    assert.equal(
+      await stage.page.locator('#studio-caption .caption-label').textContent(),
+      caption.label,
+    );
+    assert.equal(await stage.page.locator('#studio-caption strong').textContent(), 'active');
+    const shownCue = stage.cues.at(-1);
+    assert.ok(shownCue, 'Expected a narration cue.');
+    // The 600ms request is below the reading floor, so the stage holds longer.
+    assert.ok(
+      shownCue.endMs - shownCue.beginMs >= captionReadingMs(caption.text, caption.label),
+      `Caption held ${shownCue.endMs - shownCue.beginMs}ms, under the reading floor.`,
+    );
     await stage.zoomReset(150);
     // Trailing footage after the last caption must still count toward the duration.
     await stage.sleep(1500);
@@ -79,7 +93,10 @@ test('createStudioStage records a live local app end-to-end into WebM, MP4, VTT,
     const keyframeBytes = fs.readFileSync(path.join(outDir, 'keyframes/01-active.png'));
     assert.ok(keyframeBytes.byteLength > 1000, 'Expected non-empty extracted PNG keyframe');
     assert.equal(keyframeBytes.subarray(0, 4).toString('hex'), '89504e47');
-    assert.match(fs.readFileSync(result.vttPath, 'utf8'), /Beacon switches from standby to active/);
+    assert.match(
+      fs.readFileSync(result.vttPath, 'utf8'),
+      /Click and zoom\nThe beacon is now <b>active<\/b>\./,
+    );
     const scriptMarkdown = fs.readFileSync(result.scriptPath, 'utf8');
     assert.match(scriptMarkdown, /# Smoke Test Walkthrough/);
     assert.match(scriptMarkdown, /`signal-desk\.webm` \+ `signal-desk\.mp4`/);
