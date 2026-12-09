@@ -1,3 +1,4 @@
+import type { CaptionSegment } from '../domain/captions.ts';
 import type { CursorPoint } from '../domain/cursor-motion.ts';
 import type {
   CameraState,
@@ -11,7 +12,8 @@ import type {
 export interface ShowcastBridge {
   markStageReady(): void;
   setUrl(label: string): void;
-  setCaption(text: string): void;
+  // One segment per word; an empty list hides the caption.
+  setCaption(segments: CaptionSegment[], label?: string | null): void;
   showClosingCard(
     eyebrow: string,
     leadIn: string,

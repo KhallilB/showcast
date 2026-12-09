@@ -84,7 +84,10 @@ export interface CameraState {
 export interface NarrationCue {
   beginMs: number;
   endMs: number;
+  // `**value**` marks the one highlighted value.
   text: string;
+  // Names the capability on screen, shown above the line.
+  label?: string;
 }
 
 export interface PendingKeyframe {

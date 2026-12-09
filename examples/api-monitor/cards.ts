@@ -124,7 +124,10 @@ export const PULSE_CARD_STYLES = `
   .studio-click-ripple { width: 14px; height: 14px; margin-left: -7px; margin-top: -7px; border-radius: 0; border: 1.5px solid #5cf2a0; background: transparent; box-shadow: 0 0 10px rgb(92 242 160 / 0.6); animation: pulse-ring 420ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
   @keyframes pulse-ring { 0% { transform: scale(0.6); opacity: 1; } 100% { transform: scale(2.8); opacity: 0; } }
 
-  /* Monospace lower third. */
-  #studio-caption { left: 20px; bottom: 24px; min-width: 0; max-width: 1040px; padding: 11px 18px 11px 16px; border-radius: 0; border: 1px solid #1f3a2c; border-left: 3px solid #5cf2a0; background: rgb(5 7 6 / 0.95); box-shadow: 0 10px 30px rgb(0 0 0 / 0.6); color: #cfe9da; font: 500 17px/1.45 ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace; letter-spacing: 0; text-align: left; transform: translate3d(0, 6px, 0); }
+  /* Monospace lower third: label over the line, one amber value. */
+  #studio-caption { left: 20px; bottom: 18px; max-width: 1040px; justify-items: start; gap: 6px; padding: 0 0 0 16px; border-radius: 0; border-left: 3px solid #5cf2a0; background: none; box-shadow: none; color: #eaf6ef; font: 600 24px/1.25 ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace; letter-spacing: 0; text-align: left; text-shadow: 0 2px 12px rgb(0 0 0 / 0.9); transform: translate3d(0, 6px, 0); }
   #studio-caption.visible { transform: translate3d(0, 0, 0); }
+  #studio-caption .caption-label { display: flex; align-items: center; gap: 10px; font-size: 12px; letter-spacing: 0.18em; color: #5cf2a0; text-shadow: none; }
+  #studio-caption .caption-label::after { content: ""; width: 120px; height: 1px; background: linear-gradient(90deg, #5cf2a0, transparent); }
+  #studio-caption strong { color: #ffb547; text-shadow: 0 0 16px rgb(255 181 71 / 0.5); }
 `;

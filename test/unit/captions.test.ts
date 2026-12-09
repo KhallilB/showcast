@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  CAPTION_REVEAL_DELAY_MS,
+  CAPTION_WORD_RISE_MS,
+  CAPTION_WORD_STAGGER_MS,
+  captionPlainText,
+  captionReadingMs,
+  captionRevealMs,
   formatVttTimestamp,
+  parseCaptionEmphasis,
   renderScriptMarkdown,
   renderWebVtt,
   resolveStageLayout,
@@ -81,4 +88,73 @@ test('renderScriptMarkdown reflects canvas size, breakpoint frame, fps, and spee
   assert.match(scriptMd, /390×844/);
   assert.match(scriptMd, /60fps/);
   assert.match(scriptMd, /1\.25×/);
+});
+
+test('parseCaptionEmphasis splits one **value** out and keeps stray markers literal', () => {
+  assert.deepEqual(parseCaptionEmphasis('One call is eating **528 ms**.'), [
+    { text: 'One call is eating ', emphasis: false },
+    { text: '528 ms', emphasis: true },
+    { text: '.', emphasis: false },
+  ]);
+  assert.deepEqual(parseCaptionEmphasis('Costs 2 ** 3 units'), [
+    { text: 'Costs 2 ** 3 units', emphasis: false },
+  ]);
+  assert.equal(
+    captionPlainText('Type “checkout” and 11 routes become **2**.'),
+    'Type “checkout” and 11 routes become 2.',
+  );
+});
+
+test('captionReadingMs holds a caption long enough to read at 17 characters a second', () => {
+  // 26 visible characters; the ** markers are not read.
+  assert.equal(captionReadingMs('One call is eating **528 ms**.'), Math.round((26 / 17) * 1000));
+  assert.equal(
+    captionReadingMs('One call is eating **528 ms**.', 'Waits for real data'),
+    Math.round((26 / 17) * 1000) + 400,
+  );
+  assert.equal(captionReadingMs('Saved.'), 1200, 'Short captions still get a minimum glance.');
+});
+
+test('renderWebVtt puts the label on its own line and marks emphasis with <b>', () => {
+  const vtt = renderWebVtt([
+    {
+      beginMs: 0,
+      endMs: 2400,
+      label: 'Chained zoom',
+      text: 'That retry made checkout **3.8× slower** & <late>.',
+    },
+  ]);
+  assert.match(
+    vtt,
+    /\nChained zoom\nThat retry made checkout <b>3\.8× slower<\/b> &amp; &lt;late&gt;\.\n/,
+  );
+});
+
+test('renderScriptMarkdown shows the label before the line', () => {
+  const markdown = renderScriptMarkdown({
+    title: 'Pulse',
+    width: 1280,
+    height: 720,
+    cues: [
+      {
+        beginMs: 1000,
+        endMs: 3400,
+        label: 'Chained zoom',
+        text: 'That retry made checkout **3.8× slower**.',
+      },
+    ],
+  });
+  assert.match(
+    markdown,
+    /\| \*Chained zoom\* · That retry made checkout \*\*3\.8× slower\*\*\. \|/,
+  );
+});
+
+test('captionRevealMs covers the staggered word rise so keyframes never catch half a caption', () => {
+  // Words split after each space, as the shell renders them: 'One ', 'call ', 'is ', 'eating ', '528 ', 'ms', '.'.
+  const wordCount = 7;
+  assert.equal(
+    captionRevealMs('One call is eating **528 ms**.'),
+    CAPTION_REVEAL_DELAY_MS + (wordCount - 1) * CAPTION_WORD_STAGGER_MS + CAPTION_WORD_RISE_MS,
+  );
 });

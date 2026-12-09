@@ -47,9 +47,29 @@ export const SHELL_SCRIPT = `
     window.__showcast = {
       markStageReady() { document.body.classList.add('stage-ready'); },
       setUrl(label) { urlPillEl.textContent = label; },
-      setCaption(text) {
-        if (!text) { captionEl.classList.remove('visible'); return; }
-        captionEl.textContent = text;
+      setCaption(segments, label) {
+        captionEl.classList.remove('visible');
+        if (!segments || segments.length === 0) return;
+        const lineEl = document.createElement('span');
+        lineEl.className = 'caption-line';
+        let wordIndex = 0;
+        for (const word of segments) {
+          const host = word.emphasis ? lineEl.appendChild(document.createElement('strong')) : lineEl;
+          const wordEl = document.createElement('span');
+          wordEl.className = 'caption-word';
+          wordEl.style.setProperty('--word', String(wordIndex++));
+          wordEl.textContent = word.text;
+          host.appendChild(wordEl);
+        }
+        captionEl.replaceChildren(lineEl);
+        if (label) {
+          const labelEl = document.createElement('span');
+          labelEl.className = 'caption-label';
+          labelEl.textContent = label;
+          captionEl.prepend(labelEl);
+        }
+        // Reflow so new words start hidden and rise in, even when a caption replaces another.
+        void captionEl.offsetWidth;
         captionEl.classList.add('visible');
       },
       showClosingCard(eyebrow, leadIn, title, commandText, markup) {

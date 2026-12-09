@@ -33,7 +33,8 @@ await stage.sleep(1500);
 await stage.hideCard();
 
 // Show a caption in the bottom cinema bar and queue a review keyframe
-await stage.narrate('Ready work sits at the top while blocked tasks wait their turn.', 3400, {
+await stage.narrate('Ready work sits above **2** blocked tasks.', 3400, {
+  label: 'Board view',
   keyframePath: path.join(outDir, 'keyframes/01-board.png'),
 });
 
@@ -121,7 +122,7 @@ Your app runs inside an `<iframe>` so camera zooms and cursor overlays never col
 - **`await stage.typeText(locator, text, { delayMs = 30 })`:** Focuses an input and types one character at a time (scaled by `pace`/`speed`) so viewers see natural typing without selection flashes.
 
 ### Captions, cards, and URL updates
-- **`await stage.narrate(text, holdMs = 3200, { keyframePath, settleMs })`:** Fades in a caption inside the bottom `108px` cinema bar, queues a keyframe timestamp once transitions settle, waits `holdMs`, and records an exact WebVTT cue.
+- **`await stage.narrate(text, holdMs = 3200, { label, keyframePath, settleMs })`:** Shows a caption in the bottom `108px` cinema bar: an optional short `label` above one line, with one `**value**` highlighted. It queues a keyframe once transitions settle and holds for `holdMs` (pace-scaled), but never less than the time needed to read the caption. It then records an exact WebVTT cue.
 - **`await stage.setUrl(label)`:** Updates the browser-chrome pill when your SPA changes views.
 - **`await stage.hideCard(waitMs = 540)`:** Fades out the opening card to reveal your live app.
 - **`await stage.showClosingCard({ eyebrow, leadIn, title, command, fadeSeconds, holdMs, keyframePath })`:** Hides the cursor and caption bar, starts a smooth S-curve audio fade-out, and animates in the closing screen.

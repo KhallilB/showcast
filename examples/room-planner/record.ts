@@ -123,11 +123,11 @@ async function main() {
     await stage.hideCard(hold(950));
 
     await Promise.all([
-      stage.narrate(
-        'Plot draws a seeded floor plan in Canvas2D and lights it with a WebGL shader.',
-        hold(3800),
-        { keyframePath: keyframePath('01-plan.png'), settleMs: 1800 },
-      ),
+      stage.narrate('Plot shows a floor plan and how the lamps light it.', hold(3800), {
+        label: 'WebGL recording',
+        keyframePath: keyframePath('01-plan.png'),
+        settleMs: 1800,
+      }),
       browsePlan(stage, ['sofa', 'rug', 'bookshelf']),
     ]);
 
@@ -140,27 +140,24 @@ async function main() {
     const deskState = await readPlannerState(stage);
     assert.equal(deskState.selectedId, 'desk', '1.0× click missed the desk.');
     assertClickLanded(deskState, deskTarget, '1.0× desk click');
-    await stage.narrate(
-      'A click by app coordinates redlines the desk, inside a scaled-down tablet frame.',
-      hold(3000),
-      { keyframePath: keyframePath('02-desk-selected.png') },
-    );
+    await stage.narrate('Clicking the **desk** selects it.', hold(3000), {
+      label: 'Click in a scaled tablet',
+      keyframePath: keyframePath('02-desk-selected.png'),
+    });
 
     await stage.zoomTo(stage.app.locator('.tb-selection'), 1.75, hold(800));
-    await stage.narrate(
-      'The title block reads back its size, wall offsets and clearance.',
-      hold(2800),
-      {
-        keyframePath: keyframePath('03-title-block.png'),
-      },
-    );
+    await stage.narrate('The panel shows the desk size and clearance.', hold(2800), {
+      label: 'Zoom',
+      keyframePath: keyframePath('03-title-block.png'),
+    });
     await stage.zoomReset(hold(700));
 
     await stage.glideAndClick(stage.app.getByRole('button', { name: 'Clearances' }), {
       pauseBeforeMs: hold(260),
       pauseAfterMs: hold(500),
     });
-    await stage.narrate('Clearances hatch the 90 cm the chair needs to pull out.', hold(2400), {
+    await stage.narrate('The chair needs **90 cm** to pull out.', hold(2400), {
+      label: 'Button click',
       keyframePath: keyframePath('04-clearances.png'),
     });
 
@@ -191,9 +188,9 @@ async function main() {
     // Chained move: the camera travels from the lamp to the meter it just changed.
     await stage.zoomTo(stage.app.locator('.tb-lighting'), 1.75, hold(900));
     await stage.narrate(
-      `A 1.6× zoomed click lights the arc lamp: lit floor climbs from ${nightState.litCoveragePercent}% to ${lampState.litCoveragePercent}%.`,
+      `With the arc lamp on, **${lampState.litCoveragePercent}%** of the floor is lit.`,
       hold(3400),
-      { keyframePath: keyframePath('05-lamp-on.png') },
+      { label: 'Click while zoomed', keyframePath: keyframePath('05-lamp-on.png') },
     );
     await stage.zoomReset(hold(700));
 
@@ -206,13 +203,10 @@ async function main() {
       !switchState.litLampIds.includes('reading-lamp'),
       'Reading lamp switch did not turn it off.',
     );
-    await stage.narrate(
-      'Every lamp has a real switch too, so the keyboard reaches the same state.',
-      hold(2800),
-      {
-        keyframePath: keyframePath('06-lamp-switch.png'),
-      },
-    );
+    await stage.narrate('Each lamp also has a keyboard switch.', hold(2800), {
+      label: 'Switch toggle',
+      keyframePath: keyframePath('06-lamp-switch.png'),
+    });
 
     await stage.glideAndClick(stage.app.getByRole('button', { name: 'Save layout' }), {
       pauseBeforeMs: hold(320),
@@ -221,7 +215,8 @@ async function main() {
     await stage.app.locator('#toast.visible').waitFor({ timeout: 4000 });
     const savedState = await readPlannerState(stage);
     assert.equal(savedState.savedCount, 1, 'Save layout did not register.');
-    await stage.narrate('Saved as v1, with the toast clear of the caption bar.', hold(2800), {
+    await stage.narrate('The layout is saved as **v1**.', hold(2800), {
+      label: 'Save',
       keyframePath: keyframePath('07-layout-saved.png'),
     });
 
