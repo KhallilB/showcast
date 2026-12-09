@@ -26,8 +26,8 @@ const TAP_TOLERANCE_PX = 1.5;
 const SCROLL_TOLERANCE_PX = 15;
 // Outlasts the 520ms camera transition, so targets are measured at rest.
 const CAMERA_SETTLE_MS = 640;
-// Highest scale that keeps the whole trail name in frame on the mobile breakpoint.
-const ARTICLE_ZOOM = 1.2;
+// Cap for the article zoom; a wider fallback font (CI has no condensed faces) zooms less.
+const MAX_ARTICLE_ZOOM = 1.2;
 const KEYFRAMES = [
   '00-opening-card.png',
   '01-list.png',
@@ -147,7 +147,7 @@ async function main() {
     await stage.hideCard(hold(620));
 
     await stage.narrate(
-      `Trek lists ${TRAILS.length} trails near Hollow Ridge, each a small **poster**.`,
+      `Compare **distance**, climb and time for ${TRAILS.length} nearby trails.`,
       hold(3400),
       {
         label: 'Trail list',
@@ -164,32 +164,40 @@ async function main() {
       rowBox && tabBox && rowBox.y + rowBox.height <= tabBox.y,
       'Kestrel row is still under the tab bar.',
     );
-    await stage.narrate(`A real swipe scrolls the list to **${trail.name}**.`, hold(3000), {
-      label: 'Swipe',
-      keyframePath: keyframePath('02-swiped.png'),
-    });
+    await stage.narrate(
+      `**${trail.name}** fits a half day: ${trail.miles} mi, ${trail.hours}.`,
+      hold(3000),
+      {
+        label: 'Browse',
+        keyframePath: keyframePath('02-swiped.png'),
+      },
+    );
 
     await tapAndVerify(stage, kestrelRow, 'Trail row tap');
     await stage.app.locator('#trail-title').waitFor({ timeout: 5000 });
     assert.equal((await readTrekState(stage)).path, `/trails/${FEATURED_TRAIL_ID}`);
     await stage.setUrl(`trek.app/trails/${FEATURED_TRAIL_ID}`);
-    await stage.narrate(
-      'Its page opens and the route **draws itself** up to the tower.',
-      hold(3200),
-      {
-        label: 'Trail page',
-        keyframePath: keyframePath('03-trail.png'),
-        settleMs: 1500,
-      },
-    );
+    await stage.narrate('Open a trail to see its route up to the **fire tower**.', hold(3200), {
+      label: 'Trail page',
+      keyframePath: keyframePath('03-trail.png'),
+      settleMs: 1500,
+    });
 
     // The article is taller than the phone; zoomTo anchors it at the top, so the title stays framed.
-    await stage.zoomTo(stage.app.locator('#trail-article'), ARTICLE_ZOOM, CAMERA_SETTLE_MS);
+    const unzoomed = await stage.page.evaluate(() => window.__showcast.getCameraAndViewport());
+    const unzoomedTitle = await stage.app.locator('#trail-title').boundingBox();
+    assert.ok(unzoomedTitle, 'The trail title is not visible before the zoom.');
+    const titleRight = unzoomedTitle.x + unzoomedTitle.width - unzoomed.viewport.left;
+    const articleZoom = Math.min(
+      MAX_ARTICLE_ZOOM,
+      Math.floor((unzoomed.viewport.width / titleRight) * 100) / 100,
+    );
+    await stage.zoomTo(stage.app.locator('#trail-article'), articleZoom, CAMERA_SETTLE_MS);
     const { viewport, camera } = await stage.page.evaluate(() =>
       window.__showcast.getCameraAndViewport(),
     );
     assert.ok(
-      camera.scale === ARTICLE_ZOOM &&
+      camera.scale === articleZoom &&
         Math.abs(camera.translateX) < 0.5 &&
         Math.abs(camera.translateY) < 0.5,
       `Tall article zoom did not anchor at its top-left edge: ${JSON.stringify(camera)}`,
@@ -203,8 +211,8 @@ async function main() {
         titleBox.x + titleBox.width <= viewport.left + viewport.width,
       'The trail title is outside the zoomed view.',
     );
-    await stage.narrate('Zooming to the whole article frames its **title** first.', hold(3000), {
-      label: 'Zoom',
+    await stage.narrate('Check distance, climb and time **before you go**.', hold(3000), {
+      label: 'At a glance',
       keyframePath: keyframePath('04-article-zoom.png'),
     });
 
@@ -219,7 +227,7 @@ async function main() {
     await stage.sleep(hold(500));
     await stage.zoomTo(stage.app.locator('#profile'), 1.3, CAMERA_SETTLE_MS);
     await stage.narrate(
-      `The profile climbs **${trail.gainFt.toLocaleString('en-US')} ft** to a fire tower.`,
+      `Pace yourself: **${trail.gainFt.toLocaleString('en-US')} ft** of climb to the top.`,
       hold(3200),
       { label: 'Elevation', keyframePath: keyframePath('05-profile.png') },
     );
@@ -227,7 +235,7 @@ async function main() {
     await stage.zoomReset(CAMERA_SETTLE_MS);
     const afterConditions = await swipeAndVerify(stage, 620, 340, 'Waypoint swipe');
     assert.equal(afterConditions.section, 'waypoints', 'The swipe did not reach the waypoints.');
-    await stage.narrate('Snow lies above **6,900 ft**, reported two days ago.', hold(3000), {
+    await stage.narrate('Snow above 6,900 ft this week? Pack **traction**.', hold(3000), {
       label: 'Conditions',
       keyframePath: keyframePath('06-conditions.png'),
     });
@@ -245,7 +253,7 @@ async function main() {
       'Offline save',
     );
     await stage.narrate(
-      `**${OFFLINE_MAP_MB} MB** saved. The trail works without signal.`,
+      `Saved in **${OFFLINE_MAP_MB} MB**: the map works with no signal.`,
       hold(3200),
       {
         label: 'Saved offline',
