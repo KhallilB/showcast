@@ -38,6 +38,7 @@ export interface StudioStageOptions {
   audioGain?: number;
   openingCard?: OpeningCardContent | null;
   theme?: StudioTheme;
+  cardStyles?: string;
   onRoute?: (route: Route, helpers: StudioRouteHelpers) => Promise<boolean> | boolean;
 }
 

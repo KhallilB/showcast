@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { BrowserType, Locator } from 'playwright-core';
 import { computeZoomTransform } from '../../domain/camera.ts';
+import { planCursorGlide } from '../../domain/cursor-motion.ts';
 import { resolvePacingSpeed, resolveStageLayout, scaleDurationMs } from '../../domain/presets.ts';
 import type {
   BoundingBox,
@@ -41,6 +42,7 @@ export async function createStudioStage(
     audioGain = 0.16,
     openingCard = null,
     theme = {},
+    cardStyles = '',
     onRoute,
   }: StudioStageOptions,
 ): Promise<StudioStage> {
@@ -75,6 +77,7 @@ export async function createStudioStage(
     theme,
     layout,
     speed: resolvedSpeed,
+    cardStyles,
   });
   const browser = await launchBrowserWithGpuCapture(chromium);
 
@@ -170,13 +173,42 @@ export async function createStudioStage(
     await page.screenshot({ path: filePath });
   };
 
+  let cursorPosition = { x: layout.canvasWidth * 0.5, y: layout.canvasHeight * 0.62 };
+  let glideCount = 0;
+
+  // Resolves once the drawn cursor rests on the target, so clicks never fire mid-flight.
+  const glideCursorTo = async (x: number, y: number) => {
+    const glide = planCursorGlide(
+      cursorPosition,
+      { x, y },
+      {
+        seed: glideCount,
+        speed: resolvedSpeed,
+      },
+    );
+    glideCount += 1;
+    cursorPosition = { x, y };
+    await page.evaluate(({ points, frameMs }) => window.__showcast.glideCursor(points, frameMs), {
+      points: glide.points,
+      frameMs: 1000 / 60,
+    });
+  };
+
+  // A short human settle after arrival, but never less than the caller's requested lead time.
+  const settleBeforeClick = async (glideStartMs: number, pauseBeforeMs: number) => {
+    const elapsedMs = Date.now() - glideStartMs;
+    const remainingMs = scaleDurationMs(pauseBeforeMs, resolvedSpeed) - elapsedMs;
+    await rawSleep(Math.max(scaleDurationMs(90, resolvedSpeed), remainingMs));
+  };
+
   const clickAt = async (
     x: number,
     y: number,
     { pauseBeforeMs = 360, pauseAfterMs = 320 }: ClickOptions = {},
   ) => {
-    await page.evaluate((point) => window.__showcast.moveCursor(point.x, point.y), { x, y });
-    await sleep(pauseBeforeMs);
+    const glideStartMs = Date.now();
+    await glideCursorTo(x, y);
+    await settleBeforeClick(glideStartMs, pauseBeforeMs);
     await page.evaluate((point) => window.__showcast.clickRipple(point.x, point.y), { x, y });
     await page.mouse.click(x, y);
     await sleep(pauseAfterMs);
@@ -234,8 +266,9 @@ export async function createStudioStage(
       return targetBox;
     },
     moveCursor: async (x: number, y: number, waitMs = 380) => {
-      await page.evaluate((point) => window.__showcast.moveCursor(point.x, point.y), { x, y });
-      await sleep(waitMs);
+      const glideStartMs = Date.now();
+      await glideCursorTo(x, y);
+      await rawSleep(scaleDurationMs(waitMs, resolvedSpeed) - (Date.now() - glideStartMs));
     },
     glideAndClick: async (
       locator: Locator,
@@ -247,11 +280,9 @@ export async function createStudioStage(
       }
       const centerX = box.x + box.width / 2;
       const centerY = box.y + box.height / 2;
-      await page.evaluate((point) => window.__showcast.moveCursor(point.x, point.y), {
-        x: centerX,
-        y: centerY,
-      });
-      await sleep(pauseBeforeMs);
+      const glideStartMs = Date.now();
+      await glideCursorTo(centerX, centerY);
+      await settleBeforeClick(glideStartMs, pauseBeforeMs);
       await page.evaluate((point) => window.__showcast.clickRipple(point.x, point.y), {
         x: centerX,
         y: centerY,
@@ -287,6 +318,7 @@ export async function createStudioStage(
       leadIn = '',
       title: cardTitle,
       command = '',
+      markup = '',
       fadeSeconds = 3.5,
       holdMs = 3600,
       keyframePath,
@@ -302,9 +334,10 @@ export async function createStudioStage(
             card.leadIn,
             card.cardTitle,
             card.command,
+            card.markup,
           );
         },
-        { eyebrow, leadIn, cardTitle, command, fadeSeconds: scaledFadeSeconds },
+        { eyebrow, leadIn, cardTitle, command, markup, fadeSeconds: scaledFadeSeconds },
       );
 
       if (keyframePath) {

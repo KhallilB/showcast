@@ -127,9 +127,34 @@ test('createStudioStage frames a 390x844 mobile breakpoint inside 720p at 30fps 
     await stage.app.getByRole('heading', { name: 'Mobile Sheet' }).waitFor({ timeout: 8000 });
     await stage.zoomTo(stage.app.locator('#pad'), 1.5, 200);
     // Clicks inside the 390x844 iframe by app coordinates while both fitScale (< 1) and camera zoom (1.5x) are active.
-    await stage.clickInAppAt(195, 420, { pauseBeforeMs: 120, pauseAfterMs: 120 });
+    await stage.clickInAppAt(195, 420, { pauseBeforeMs: 50, pauseAfterMs: 50 });
+    // The visible cursor must have arrived where the real click landed, not still be travelling.
+    const clickPoint = await stage.page.evaluate(() => {
+      const { viewport, camera } = window.__showcast.getCameraAndViewport();
+      const fitScale = viewport.fitScale || 1;
+      return {
+        x: viewport.left + (camera.translateX + 195 * camera.scale) * fitScale,
+        y: viewport.top + (camera.translateY + 420 * camera.scale) * fitScale,
+      };
+    });
+    const cursorPoint = await stage.page.evaluate(() => {
+      const cursor = document.getElementById('studio-cursor') as HTMLElement;
+      const matrix = new DOMMatrix(getComputedStyle(cursor).transform);
+      return { x: matrix.e, y: matrix.f };
+    });
+    assert.ok(
+      Math.hypot(cursorPoint.x - clickPoint.x, cursorPoint.y - clickPoint.y) <= 1.5,
+      `Cursor drawn at ${cursorPoint.x},${cursorPoint.y} but clicked ${clickPoint.x},${clickPoint.y}`,
+    );
     await stage.narrate('Mobile media query triggers inside a 720p video frame.', 500);
     await stage.zoomReset(150);
+    await stage.showClosingCard({
+      title: 'Mobile sheet',
+      markup: '<div id="custom-closing">Tap complete</div>',
+      holdMs: 200,
+    });
+    assert.equal(await stage.page.locator('#custom-closing').textContent(), 'Tap complete');
+    assert.equal(await stage.page.locator('#studio-card').getAttribute('data-card'), 'closing');
 
     const tapText = await stage.app.locator('#tap-state').textContent();
     assert.equal(tapText, 'Tapped 390');

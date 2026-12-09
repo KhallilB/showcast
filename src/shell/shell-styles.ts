@@ -11,7 +11,6 @@ export interface ShellStyleTokens {
   chromeHeight: number;
   cameraTransitionMs: number;
   captionTransitionMs: number;
-  cursorTransitionMs: number;
   cardTransitionMs: number;
 }
 
@@ -28,7 +27,6 @@ export function buildShellStyles({
   chromeHeight,
   cameraTransitionMs,
   captionTransitionMs,
-  cursorTransitionMs,
   cardTransitionMs,
 }: ShellStyleTokens): string {
   return `
@@ -162,7 +160,7 @@ export function buildShellStyles({
       opacity: 0;
       will-change: transform, opacity;
       backface-visibility: hidden;
-      transition: transform ${cursorTransitionMs}ms cubic-bezier(0.25, 1, 0.5, 1), opacity 220ms ease;
+      transition: opacity 220ms ease;
       filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.42));
     }
     #studio-cursor.visible { opacity: 1; }

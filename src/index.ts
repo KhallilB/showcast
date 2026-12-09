@@ -1,5 +1,7 @@
 export { computeZoomTransform } from './domain/camera.ts';
 export { formatVttTimestamp, renderScriptMarkdown, renderWebVtt } from './domain/captions.ts';
+export type { CursorGlide, CursorGlideOptions, CursorPoint } from './domain/cursor-motion.ts';
+export { minimumJerk, planCursorGlide } from './domain/cursor-motion.ts';
 export { stripFrameBlockingHeaders } from './domain/headers.ts';
 export {
   BREAKPOINT_PRESETS,
