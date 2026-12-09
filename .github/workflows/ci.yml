@@ -38,6 +38,9 @@ jobs:
       - name: Run api-monitor demo (smoke)
         run: npm run demo:api-monitor -- --smoke
 
+      - name: Run trail-guide demo (smoke)
+        run: npm run demo:trail-guide -- --smoke
+
   gitleaks:
     name: Secret Scan
     runs-on: ubuntu-latest

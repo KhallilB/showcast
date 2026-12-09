@@ -27,6 +27,10 @@ export interface ShowcastBridge {
   // Plays a planned path frame by frame; resolves once the cursor rests on the last point.
   glideCursor(points: CursorPoint[], frameMs: number): Promise<void>;
   clickRipple(x: number, y: number): void;
+  // The thumb dot: shown on contact, follows a swipe, lifts with a ripple.
+  touchDown(x: number, y: number): void;
+  touchMove(x: number, y: number): void;
+  touchUp(): void;
   applyCamera(translateX: number, translateY: number, scale: number): void;
   getCameraAndViewport(): { viewport: ViewportBounds; camera: CameraState };
   resetCamera(): void;

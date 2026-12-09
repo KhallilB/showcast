@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { computeZoomTransform } from '../../src/index.ts';
+import { appPointToStage, computeZoomTransform } from '../../src/index.ts';
 
 test('computeZoomTransform undoes active camera transform and clamps to viewport edges', () => {
   const viewport = { left: 20, top: 46, width: 1560, height: 730 };
@@ -97,4 +97,24 @@ test('computeZoomTransform accounts for fitScale when a responsive breakpoint is
   // Centering the exact midpoint of 390x844 at 1.5x must translate by -0.25 * 390 = -97.5 and -0.25 * 844 = -211.
   assert.ok(Math.abs(zoomed.translateX - -97.5) < 0.05, `got translateX=${zoomed.translateX}`);
   assert.ok(Math.abs(zoomed.translateY - -211) < 0.05, `got translateY=${zoomed.translateY}`);
+});
+
+test('appPointToStage maps an app point through camera zoom and device fitScale', () => {
+  const viewport = { left: 445, top: 72, width: 267.2, height: 578.6, fitScale: 0.6851 };
+  const camera = { translateX: -100, translateY: -200, scale: 1.5 };
+
+  const stagePoint = appPointToStage({ x: 195, y: 420 }, viewport, camera);
+
+  assert.ok(Math.abs(stagePoint.x - (445 + (-100 + 195 * 1.5) * 0.6851)) < 1e-9);
+  assert.ok(Math.abs(stagePoint.y - (72 + (-200 + 420 * 1.5) * 0.6851)) < 1e-9);
+});
+
+test('appPointToStage treats a missing fitScale as 1', () => {
+  const stagePoint = appPointToStage(
+    { x: 10, y: 20 },
+    { left: 5, top: 7, width: 100, height: 100 },
+    { translateX: 0, translateY: 0, scale: 1 },
+  );
+
+  assert.deepEqual(stagePoint, { x: 15, y: 27 });
 });

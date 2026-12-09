@@ -113,6 +113,7 @@ export function buildStudioHostHtml({
       <path d="M4.5 2.5L19.5 11.2L12.6 13.1L9.4 20.5L4.5 2.5Z" fill="#0f172a" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/>
     </svg>
   </div>
+  <div id="studio-touch"></div>
   <div id="studio-card"${cardAttributes}>${openingCardMarkup}</div>
   <script>${SHELL_SCRIPT}  </script>
 </body>

@@ -84,6 +84,7 @@ console.log(result);
 | `openingCard` | `OpeningCardContent \| null` | `null` | Full-frame animated title card shown on Frame 0 so startup never flashes. |
 | `theme` | `StudioTheme` | Indigo obsidian | Customizes `canvasBackground`, `cardBackground`, `windowBackground`, and `accentColor`. |
 | `onRoute` | `(route, helpers) => Promise<boolean>` | `undefined` | Intercepts network calls for deterministic API mocks before default routing runs. |
+| `input` | `'mouse' \| 'touch'` | `'mouse'` | `'touch'` gives the app a touch device (`(pointer: coarse)`, no hover) and enables `tap`, `tapInAppAt` and `swipeInApp`. |
 
 ---
 
@@ -120,6 +121,13 @@ Your app runs inside an `<iframe>` so camera zooms and cursor overlays never col
 - **`await stage.glideAndClick(locator, { pauseBeforeMs, pauseAfterMs })`:** Glides the SVG cursor to the element's center, triggers an expanding click ripple, and performs a real Playwright `.click()`.
 - **`await stage.clickInAppAt(appX, appY, options)`:** Clicks specific `(x, y)` coordinates measured inside your app's iframe (ideal for `<canvas>` or WebGL scenes), automatically translating for device `fitScale` and active camera zoom.
 - **`await stage.typeText(locator, text, { delayMs = 30 })`:** Focuses an input and types one character at a time (scaled by `pace`/`speed`) so viewers see natural typing without selection flashes.
+
+### Touch: taps and swipes (`input: 'touch'`)
+- **`await stage.tap(locator, { pauseBeforeMs, pauseAfterMs })`:** Shows a thumb dot on the element's center, then sends a real touch tap.
+- **`await stage.tapInAppAt(appX, appY, options)`:** Taps app coordinates, translated for `fitScale` and camera zoom like `clickInAppAt`.
+- **`await stage.swipeInApp(from, to, { durationMs = 420, holdMs = 48, pauseAfterMs })`:** Drags a finger between two app points in 16 ms steps and rests before lifting, so the page scrolls by about `from.y - to.y` without flinging. The finger travels about 15 px further, the distance Chromium ignores before scrolling starts.
+
+Wait for a camera move to finish (about 520 ms at normal pace) before measuring or tapping a target.
 
 ### Captions, cards, and URL updates
 - **`await stage.narrate(text, holdMs = 3200, { label, keyframePath, settleMs })`:** Shows a caption in the bottom `108px` cinema bar: an optional short `label` above one line, with one `**value**` highlighted. It queues a keyframe once transitions settle and holds for `holdMs` (pace-scaled), but never less than the time needed to read the caption. It then records an exact WebVTT cue.

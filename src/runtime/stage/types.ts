@@ -52,10 +52,18 @@ export interface StudioStageOptions {
   theme?: StudioTheme;
   cardStyles?: string;
   onRoute?: (route: Route, helpers: StudioRouteHelpers) => Promise<boolean> | boolean;
+  // 'touch' gives the app a touch device (coarse pointer, no hover) and enables tap and swipe.
+  input?: 'mouse' | 'touch';
 }
 
 export interface ClickOptions {
   pauseBeforeMs?: number;
+  pauseAfterMs?: number;
+}
+
+export interface SwipeOptions {
+  durationMs?: number;
+  holdMs?: number;
   pauseAfterMs?: number;
 }
 
@@ -91,6 +99,14 @@ export interface StudioStage {
   glideAndClick: (locator: Locator, options?: ClickOptions) => Promise<void>;
   clickAt: (x: number, y: number, options?: ClickOptions) => Promise<void>;
   clickInAppAt: (appX: number, appY: number, options?: ClickOptions) => Promise<void>;
+  tap: (locator: Locator, options?: ClickOptions) => Promise<void>;
+  tapInAppAt: (appX: number, appY: number, options?: ClickOptions) => Promise<void>;
+  // App coordinates, so a 140px swipe scrolls the app about 140px at any zoom.
+  swipeInApp: (
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+    options?: SwipeOptions,
+  ) => Promise<void>;
   typeText: (locator: Locator, text: string, options?: { delayMs?: number }) => Promise<void>;
   narrate: (text: string, holdMs?: number, options?: NarrateOptions) => Promise<void>;
   showClosingCard: (card: ClosingCardContent) => Promise<void>;
