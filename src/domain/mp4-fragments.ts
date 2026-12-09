@@ -67,16 +67,18 @@ function readTrackFragment(
   const trackId = view.getUint32(tfhd.start + 4);
 
   const tfdt = findChild(view, traf, 'tfdt');
-  if (!tfdt) return { trackId, fragment: null };
-  const baseTime =
-    view.getUint8(tfdt.start) === TFDT_VERSION_1
-      ? Number(view.getBigUint64(tfdt.start + 4))
-      : view.getUint32(tfdt.start + 4);
+  if (!tfdt || tfdt.end - tfdt.start < 8) return { trackId, fragment: null };
+  const isVersion1 = view.getUint8(tfdt.start) === TFDT_VERSION_1;
+  if (isVersion1 && tfdt.end - tfdt.start < 12) return { trackId, fragment: null };
+  const baseTime = isVersion1
+    ? Number(view.getBigUint64(tfdt.start + 4))
+    : view.getUint32(tfdt.start + 4);
 
   let totalDuration = 0;
   let lastDurationOffset = -1;
   for (const trun of childBoxes(view, traf.start, traf.end)) {
     if (trun.type !== 'trun') continue;
+    if (trun.end - trun.start < 8) return { trackId, fragment: null };
     const flags = view.getUint32(trun.start) & 0xffffff;
     if (!(flags & TRUN_SAMPLE_DURATION)) return { trackId, fragment: null };
     const sampleCount = view.getUint32(trun.start + 4);

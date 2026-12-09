@@ -192,3 +192,39 @@ test('fillFragmentGaps ignores bytes that are not a moof', () => {
 
   assert.deepEqual(fillFragmentGaps([notMoof, truncated]), []);
 });
+
+test('fillFragmentGaps skips tfdt and trun boxes too short for their fields', () => {
+  const tfhd = box('tfhd', fullBoxHeader(0, 0x020020), words(1, 0));
+  const shortBoxes: [string, Uint8Array][] = [
+    ['empty tfdt', box('moof', box('traf', tfhd, box('tfdt')))],
+    [
+      'version 1 tfdt without its time',
+      box('moof', box('traf', tfhd, box('tfdt', fullBoxHeader(1, 0)))),
+    ],
+    [
+      'empty trun',
+      box('moof', box('traf', tfhd, box('tfdt', fullBoxHeader(1, 0), words(0, 0)), box('trun'))),
+    ],
+    [
+      'trun without a sample count',
+      box(
+        'moof',
+        box(
+          'traf',
+          tfhd,
+          box('tfdt', fullBoxHeader(1, 0), words(0, 0)),
+          box('trun', fullBoxHeader(1, 0x301)),
+        ),
+      ),
+    ],
+  ];
+
+  for (const [name, shortMoof] of shortBoxes) {
+    const before = shortMoof.slice();
+    assert.doesNotThrow(
+      () => fillFragmentGaps([shortMoof, moof({ trackId: 1, baseTime: 9000, durations: [1000] })]),
+      name,
+    );
+    assert.deepEqual(shortMoof, before, name);
+  }
+});
