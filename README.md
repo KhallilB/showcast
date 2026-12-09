@@ -103,7 +103,7 @@ await stage.finish({ outDir });
 flowchart LR
   App["Your Local Web App<br/>(Any Responsive Breakpoint)"] --> Frame["Showcast Device Stage<br/>720p / 1080p / 1440p / 9:16"]
   Frame --> Overlay["GPU Camera Zoom + SVG Cursor<br/>+ 108px Lower Caption Bar"]
-  Audio["Optional CC0 Soundtrack<br/>WebAudio S-Curve Fades"] --> Capture["Single-Pass 24/30/60fps Tab Capture<br/>(or Screencast Fallback in CI)"]
+  Audio["Optional Generated Score or Own Track<br/>WebAudio S-Curve Fades"] --> Capture["Single-Pass 24/30/60fps Tab Capture<br/>(or Screencast Fallback in CI)"]
   Overlay --> Capture
   Capture --> Bundle["walkthrough.mp4 + .webm<br/>+ walkthrough.vtt + keyframes"]
 ```
