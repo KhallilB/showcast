@@ -93,9 +93,12 @@ export interface PendingKeyframe {
 }
 
 export interface OpeningCardContent {
-  eyebrow: string;
+  eyebrow?: string;
+  // Also the card's accessible label when `markup` replaces the default layout.
   title: string;
-  subtitle: string;
+  subtitle?: string;
+  // Trusted product markup shown instead of the default card; style it with `cardStyles`.
+  markup?: string;
 }
 
 export interface ClosingCardContent {
@@ -103,6 +106,7 @@ export interface ClosingCardContent {
   leadIn?: string;
   title: string;
   command?: string;
+  markup?: string;
   fadeSeconds?: number;
   holdMs?: number;
   keyframePath?: string;
@@ -122,6 +126,8 @@ export interface StudioHostHtmlOptions {
   theme?: StudioTheme;
   layout?: StageLayout;
   speed?: number;
+  // Extra CSS appended after the shell styles, for product card markup and motion.
+  cardStyles?: string;
 }
 
 export interface DirectCaptureStartOptions {
@@ -155,6 +161,10 @@ export interface ScriptMarkdownOptions {
   speed?: number;
   cues: NarrationCue[];
   musicCredit?: string | null;
+  // File stem of the .webm/.mp4/.vtt outputs; defaults to `walkthrough`.
+  baseName?: string;
+  // Full take length; falls back to the last cue's end when omitted.
+  durationMs?: number;
 }
 
 export interface FinishRecordingOptions {

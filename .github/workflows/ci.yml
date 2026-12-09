@@ -32,6 +32,9 @@ jobs:
       - name: Run lint, typecheck, build, unit & smoke tests
         run: npm run check
 
+      - name: Run room-planner demo (smoke)
+        run: npm run demo:room-planner -- --smoke
+
   gitleaks:
     name: Secret Scan
     runs-on: ubuntu-latest

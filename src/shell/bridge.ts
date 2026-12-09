@@ -1,3 +1,4 @@
+import type { CursorPoint } from '../domain/cursor-motion.ts';
 import type {
   CameraState,
   DirectCaptureStartOptions,
@@ -11,10 +12,18 @@ export interface ShowcastBridge {
   markStageReady(): void;
   setUrl(label: string): void;
   setCaption(text: string): void;
-  showClosingCard(eyebrow: string, leadIn: string, title: string, commandText: string): void;
+  showClosingCard(
+    eyebrow: string,
+    leadIn: string,
+    title: string,
+    commandText: string,
+    markup?: string,
+  ): void;
   hideCard(): void;
   showCursor(visible: boolean): void;
   moveCursor(x: number, y: number): void;
+  // Plays a planned path frame by frame; resolves once the cursor rests on the last point.
+  glideCursor(points: CursorPoint[], frameMs: number): Promise<void>;
   clickRipple(x: number, y: number): void;
   applyCamera(translateX: number, translateY: number, scale: number): void;
   getCameraAndViewport(): { viewport: ViewportBounds; camera: CameraState };

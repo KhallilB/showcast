@@ -10,8 +10,11 @@ src/
   domain/                   Pure logic, zero I/O.
     camera.ts               fitScale-aware zoom/pan inverse-transform math
     captions.ts             WebVTT + demo-script Markdown formatters
+    cursor-motion.ts        Humanlike cursor glide planning
     headers.ts              Frame-blocking header filtering
     presets.ts              Resolution, breakpoint, fps and pacing presets
+    random.ts               Seeded random shared by cursor and score
+    score.ts                Generated music: styles and seeded variations as note events
     types.ts                Shared types
   shell/                    The in-browser Showcast page, built as strings. Pure, zero I/O.
     bridge.ts               window.__showcast contract shared by shell and runtime
@@ -19,6 +22,8 @@ src/
     shell-styles.ts         Page CSS
     shell-script.ts         In-page camera, cursor, caption, capture and audio code
   runtime/                  Node + Playwright side.
+    audio/
+      render-score.ts         Renders a score plan to a cached WAV in Chromium
     stage/
       create-studio-stage.ts  Wires options into the StudioStage API (camera, cursor, narration)
       launch-browser.ts       Chromium launch with GPU tab-capture flags
@@ -37,7 +42,7 @@ test/
 docs/
   guides/                   setup.md, usage.md, directing.md
   specs/                    Local design specs (gitignored, not published)
-skills/showcast/            Portable SKILL.md, references/director-rules.md, CC0 soundtrack asset
+skills/showcast/            Portable SKILL.md and references/director-rules.md (no bundled audio)
 ```
 
 - **Dependency direction:** `runtime → shell → domain`. `domain/` and `shell/` cannot import `node:*`, Playwright, or `runtime/`, and `domain/` cannot import `shell/`. `biome.json` enforces this (`noRestrictedImports`).

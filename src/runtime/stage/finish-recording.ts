@@ -28,6 +28,7 @@ export interface RecordingSession {
   layout: StageLayout;
   title: string;
   speed: number;
+  recordingStartMs: number;
 }
 
 export async function finishRecording(
@@ -44,6 +45,7 @@ export async function finishRecording(
     layout,
     title,
     speed: resolvedSpeed,
+    recordingStartMs,
   }: RecordingSession,
   {
     outDir,
@@ -62,6 +64,8 @@ export async function finishRecording(
   const vttPath = path.join(outDir, `${baseName}.vtt`);
   const scriptPath = path.join(outDir, 'demo-script.md');
   const targetBitrate = finishBitrate ?? layout.videoBitsPerSecond;
+  // Measured on the cue clock at stop, so footage after the last caption (closing card) counts.
+  const durationMs = Math.max(0, Date.now() - recordingStartMs);
 
   try {
     if (captureMode === 'direct-gpu') {
@@ -137,6 +141,8 @@ export async function finishRecording(
       speed: resolvedSpeed,
       cues,
       musicCredit,
+      baseName,
+      durationMs,
     }),
   );
 
@@ -153,7 +159,7 @@ export async function finishRecording(
     appHeight: layout.appHeight,
     fps: layout.fps,
     speed: resolvedSpeed,
-    durationSec: Math.round((cues.at(-1)?.endMs ?? 0) / 1000),
+    durationSec: Math.round(durationMs / 1000),
     cuesCount: cues.length,
     captureMode,
     errors,

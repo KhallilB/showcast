@@ -25,4 +25,4 @@ Follow these rules on every recording so your walkthrough reads like a calm, hum
 - **Wait for real paint readiness:** Wait for fonts, headings, and canvases to finish painting behind the opening card before calling `hideCard()`.
 - **Deferred keyframes avoid live stalls:** In `direct-gpu` mode, `captureKeyframe()` queues timestamps and extracts PNG stills from the recorded master after the take finishes so live animations never stutter.
 - **Keep the chrome URL pill informative:** Update `stage.setUrl('localhost:4173/settings · Team Permissions')` on major view changes so viewers always have context.
-- **Subtle audio & auto-scaled bitrate:** Keep `audioGain` between `0.12` and `0.18` (bundled CC0 track: `assets/city-sunshine-cc0.mp3`). Default `videoBitsPerSecond` scales automatically with `width × height × fps`.
+- **Subtle audio & auto-scaled bitrate:** Keep `audioGain` between `0.12` and `0.18` (generated `music: { style, seed }`, or your own track via `audioPath`). Default `videoBitsPerSecond` scales automatically with `width × height × fps`.

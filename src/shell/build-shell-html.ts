@@ -23,6 +23,7 @@ export function buildStudioHostHtml({
   theme = {},
   layout,
   speed = 1,
+  cardStyles = '',
 }: StudioHostHtmlOptions): string {
   const accentColor = theme.accentColor ?? '#818cf8';
   const windowBackground = theme.windowBackground ?? '#f8fafc';
@@ -48,14 +49,17 @@ export function buildStudioHostHtml({
 
   const cameraTransitionMs = scaleDurationMs(520, speed);
   const captionTransitionMs = scaleDurationMs(260, speed);
-  const cursorTransitionMs = scaleDurationMs(400, speed);
   const cardTransitionMs = scaleDurationMs(640, speed);
 
-  const cardHiddenAttr = openingCard ? '' : ' class="hidden"';
+  const cardAttributes =
+    ` data-card="opening"` +
+    (openingCard ? ` aria-label="${escapeHtml(openingCard.title)}"` : ' class="hidden"');
+  const defaultCardMarkup = (card: NonNullable<StudioHostHtmlOptions['openingCard']>) =>
+    `<span class="card-eyebrow card-anim-1">${escapeHtml(card.eyebrow)}</span>` +
+    `<div class="card-title card-anim-2">${escapeHtml(card.title)}</div>` +
+    `<p class="card-sub card-anim-3">${escapeHtml(card.subtitle).replaceAll('\n', '<br/>')}</p>`;
   const openingCardMarkup = openingCard
-    ? `<span class="card-eyebrow card-anim-1">${escapeHtml(openingCard.eyebrow)}</span>` +
-      `<div class="card-title card-anim-2">${escapeHtml(openingCard.title)}</div>` +
-      `<p class="card-sub card-anim-3">${escapeHtml(openingCard.subtitle).replaceAll('\n', '<br/>')}</p>`
+    ? (openingCard.markup ?? defaultCardMarkup(openingCard))
     : '';
 
   const chromeMarkup =
@@ -89,9 +93,8 @@ export function buildStudioHostHtml({
     chromeHeight,
     cameraTransitionMs,
     captionTransitionMs,
-    cursorTransitionMs,
     cardTransitionMs,
-  })}  </style>
+  })}${cardStyles}  </style>
 </head>
 <body>
   <div id="studio-stage">
@@ -110,7 +113,7 @@ export function buildStudioHostHtml({
       <path d="M4.5 2.5L19.5 11.2L12.6 13.1L9.4 20.5L4.5 2.5Z" fill="#0f172a" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/>
     </svg>
   </div>
-  <div id="studio-card"${cardHiddenAttr}>${openingCardMarkup}</div>
+  <div id="studio-card"${cardAttributes}>${openingCardMarkup}</div>
   <script>${SHELL_SCRIPT}  </script>
 </body>
 </html>`;

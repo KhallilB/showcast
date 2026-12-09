@@ -52,19 +52,42 @@ export const SHELL_SCRIPT = `
         captionEl.textContent = text;
         captionEl.classList.add('visible');
       },
-      showClosingCard(eyebrow, leadIn, title, commandText) {
+      showClosingCard(eyebrow, leadIn, title, commandText, markup) {
         const commandHtml = commandText ? '<span class="card-cmd card-anim-4">' + escapeText(commandText) + '</span>' : '';
-        cardEl.innerHTML =
+        cardEl.innerHTML = markup ||
           '<span class="card-eyebrow card-anim-1">' + escapeText(eyebrow) + '</span>' +
           '<p class="card-sub card-anim-2">' + escapeText(leadIn) + '</p>' +
           '<div class="card-title card-anim-3">' + escapeText(title) + '</div>' + commandHtml;
+        cardEl.dataset.card = 'closing';
+        cardEl.setAttribute('aria-label', title);
         cardEl.classList.remove('hidden');
       },
       hideCard() { cardEl.classList.add('hidden'); },
       showCursor(visible) { cursorEl.classList.toggle('visible', Boolean(visible)); },
       moveCursor(x, y) {
         cursorEl.classList.add('visible');
-        cursorEl.style.transform = 'translate3d(' + Math.round(x) + 'px, ' + Math.round(y) + 'px, 0)';
+        cursorEl.style.transform = 'translate3d(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px, 0)';
+      },
+      glideCursor(points, frameMs) {
+        const place = (point) => window.__showcast.moveCursor(point.x, point.y);
+        const last = points[points.length - 1];
+        if (points.length < 2) { if (last) place(last); return Promise.resolve(); }
+        return new Promise((resolve) => {
+          const startMs = performance.now();
+          const step = (nowMs) => {
+            // rAF timestamps mark the frame start, which can precede startMs; never index below 0.
+            const position = Math.max(0, (nowMs - startMs) / frameMs);
+            const index = Math.floor(position);
+            if (index >= points.length - 1) { place(last); resolve(); return; }
+            const from = points[index];
+            const to = points[index + 1];
+            const blend = position - index;
+            place({ x: from.x + (to.x - from.x) * blend, y: from.y + (to.y - from.y) * blend });
+            requestAnimationFrame(step);
+          };
+          place(points[0]);
+          requestAnimationFrame(step);
+        });
       },
       clickRipple(x, y) {
         const ripple = document.createElement('div');

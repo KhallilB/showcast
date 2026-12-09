@@ -36,3 +36,28 @@ test('buildStudioHostHtml reflects H.264 Level 5.2, breakpoint frame, and speed 
   assert.match(html, /width:\s*390px/);
   assert.match(html, /347ms/); // 520ms camera transition scaled by 1.5x
 });
+
+test('buildStudioHostHtml renders product card markup and styles in place of the default card', () => {
+  const html = buildStudioHostHtml({
+    appUrl: 'http://127.0.0.1:4173/',
+    openingCard: { title: 'Plot', markup: '<div class="plot-intro"><svg></svg>Plot</div>' },
+    cardStyles: '.plot-intro { color: #e9a23b; }',
+  });
+
+  assert.match(html, /<div class="plot-intro"><svg><\/svg>Plot<\/div>/);
+  assert.match(html, /\.plot-intro \{ color: #e9a23b; \}/);
+  assert.match(
+    html,
+    /id="studio-card" data-card="opening" aria-label="Plot"><div class="plot-intro">/,
+  );
+});
+
+test('buildStudioHostHtml keeps the default card when no markup is given', () => {
+  const html = buildStudioHostHtml({
+    appUrl: 'http://127.0.0.1:4173/',
+    openingCard: { eyebrow: 'Demo', title: 'Signal Desk', subtitle: 'Verifying capture.' },
+  });
+
+  assert.match(html, /class="card-eyebrow card-anim-1">Demo</);
+  assert.match(html, /id="studio-card" data-card="opening" aria-label="Signal Desk"/);
+});

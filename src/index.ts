@@ -1,5 +1,7 @@
 export { computeZoomTransform } from './domain/camera.ts';
 export { formatVttTimestamp, renderScriptMarkdown, renderWebVtt } from './domain/captions.ts';
+export type { CursorGlide, CursorGlideOptions, CursorPoint } from './domain/cursor-motion.ts';
+export { minimumJerk, planCursorGlide } from './domain/cursor-motion.ts';
 export { stripFrameBlockingHeaders } from './domain/headers.ts';
 export {
   BREAKPOINT_PRESETS,
@@ -11,6 +13,15 @@ export {
   resolveStageLayout,
   scaleDurationMs,
 } from './domain/presets.ts';
+export type {
+  ScoreMix,
+  ScoreNote,
+  ScorePlan,
+  ScoreRequest,
+  ScoreStyle,
+  ScoreVoice,
+} from './domain/score.ts';
+export { planScore, SCORE_STYLES } from './domain/score.ts';
 export type {
   BoundingBox,
   BreakpointInput,
@@ -45,6 +56,7 @@ export { allowStudioIframe } from './runtime/stage/route-handler.ts';
 export type {
   ClickOptions,
   NarrateOptions,
+  StageMusic,
   StudioRouteHelpers,
   StudioStage,
   StudioStageOptions,
