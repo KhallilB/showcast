@@ -170,27 +170,41 @@ The result reports the path and bytes of each exported video. An omitted video h
 | --- | --- | --- |
 | `walkthrough.mp4` | H.264 (`+faststart`) + AAC | Universal playback for Safari, iOS, QuickTime, and social uploads. |
 | `walkthrough.webm` | VP9 video + Opus audio | Compact playback for Chrome, Firefox, Edge, and docs sites. |
-| `walkthrough.gif` | Looping GIF, 12 fps | Optional inline preview for a README or issue. |
+| `walkthrough.gif` | Looping GIF, 20 fps by default | Optional inline preview for a README or issue. |
 | `walkthrough.vtt` | WebVTT subtitle track | Frame-accurate `<track kind="captions">` accessibility and muted viewing. |
 | `demo-script.md` | Markdown table | Human-readable beat sheet with `MM:SS–MM:SS` timestamps, resolution, breakpoint, FPS, and pace. |
 
 
 ### Embed a looping preview
 
-Pass `gifPreview: true` to include the first two seconds at up to 480 px wide. Set `startSeconds` to begin at a click or other visible change, then choose the clip length and width. Showcast keeps the aspect ratio and stops at the end of shorter recordings. Clip lengths round to GIF frames at 12 fps, with a minimum of one frame.
+Use a GIF to show one action in your README or issue. Start just before the click and leave the result on screen long enough to read. Share the MP4 for the full walkthrough.
+
+With a full FFmpeg build on your PATH (or at `FFMPEG_PATH`), pass `gifPreview: true` for a two-second loop at 20 fps and up to 480 px wide. To pick the action yourself, set the start time and length in seconds. Showcast keeps the aspect ratio.
 
 ```ts
 const result = await stage.finish({
   outDir: 'recordings',
   baseName: 'quick-tour',
   format: 'mp4',
-  gifPreview: { outputPath: 'docs/media/quick-tour.gif', startSeconds: 4, durationSeconds: 5, width: 800 },
+  gifPreview: {
+    outputPath: 'docs/media/quick-tour.gif',
+    startSeconds: 4,
+    durationSeconds: 7,
+    width: 800,
+  },
 });
+console.log(`Preview size: ${(result.gifBytes / 1024 ** 2).toFixed(2)} MiB`);
 ```
 
-Embed the file from your README with `![Quick tour](docs/media/quick-tour.gif)`, or attach it to an issue. The result includes `gifPath` and `gifBytes`. With the preview off, these are `null` and `0`.
+Embed it with `![Quick tour](docs/media/quick-tour.gif)`. The result includes `gifPath` and `gifBytes`. With the preview off, these are `null` and `0`.
 
-Install a full FFmpeg build for GIF export, including on macOS. Showcast looks on your PATH or uses `FFMPEG_PATH`. If GIF encoding fails, the full video and its sidecars are already on disk.
+| What you see | What to change |
+| --- | --- |
+| The loop is too large to embed | For a 5 MiB target, start with 7–15 seconds at 20 fps and check `result.gifBytes`. Trim idle time first, then reduce `width` if the text stays readable. |
+| The cursor jumps during a glide or zoom | Try `gifPreview.fps: 25` when the recording captured at least 25 fps. The preview accepts whole numbers from 1 to 50. Raising it above the capture rate adds no new motion. |
+| Gradients look rough | Install the optional [gifski CLI](https://gif.ski/) and set `gifPreview.encoder` to `'gifski'`. Keep FFmpeg installed to extract frames. If gifski is outside your PATH, set `GIFSKI_PATH` to its executable. |
+
+If the selected encoder fails, the full video, its sidecars, and any previous GIF at the destination are already safe on disk.
 
 
 ### Keep test recordings temporary

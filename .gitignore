@@ -8,5 +8,6 @@ examples/*/output/keyframes/
 .DS_Store
 *.log
 
-# Local design specs; not part of the published repo.
+# Local design specs and research.
 docs/specs/
+docs/research/

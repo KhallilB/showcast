@@ -174,6 +174,8 @@ export interface ScriptMarkdownOptions {
 }
 
 export interface GifPreviewOptions {
+  fps?: number;
+  encoder?: 'ffmpeg' | 'gifski';
   startSeconds?: number;
   outputPath?: string;
   durationSeconds?: number;

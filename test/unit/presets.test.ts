@@ -79,15 +79,22 @@ test('resolvePacingSpeed and scaleDurationMs scale waits and transitions inverse
 test('GIF previews are opt-in and support independent length and width overrides', () => {
   assert.equal(resolveGifPreview(undefined), null);
   assert.equal(resolveGifPreview(false), null);
-  assert.deepEqual(resolveGifPreview(true), { startSeconds: 0, durationSeconds: 2, width: 480 });
+  assert.deepEqual(resolveGifPreview(true), {
+    startSeconds: 0,
+    durationSeconds: 2,
+    width: 480,
+    fps: 20,
+  });
   assert.deepEqual(resolveGifPreview({ width: 320 }), {
     startSeconds: 0,
     durationSeconds: 2,
+    fps: 20,
     width: 320,
   });
   assert.deepEqual(resolveGifPreview({ durationSeconds: 1.5 }), {
     startSeconds: 0,
     durationSeconds: 1.5,
+    fps: 20,
     width: 480,
   });
   for (const durationSeconds of [0, -1, Number.NaN, Infinity]) {
@@ -106,4 +113,21 @@ test('GIF output paths must name a GIF file', () => {
     assert.throws(() => resolveGifPreview({ outputPath }), /outputPath/);
   }
   assert.equal(resolveGifPreview({ outputPath: 'docs/demo.gif' })?.outputPath, 'docs/demo.gif');
+});
+
+test('GIF previews select an explicit encoder and reject unsupported encoders', () => {
+  for (const encoder of ['ffmpeg', 'gifski'] as const) {
+    assert.equal(resolveGifPreview({ encoder })?.encoder, encoder);
+  }
+  // @ts-expect-error JavaScript callers can supply unsupported encoders.
+  assert.throws(() => resolveGifPreview({ encoder: 'unknown' }), /encoder/);
+});
+
+test('GIF sampling accepts whole frame rates from 1 to 50', () => {
+  for (const fps of [1, 12, 20, 25, 30, 50]) {
+    assert.equal(resolveGifPreview({ fps })?.fps, fps);
+  }
+  for (const fps of [0, -1, 12.5, 51, Infinity, NaN]) {
+    assert.throws(() => resolveGifPreview({ fps }), /fps/);
+  }
 });

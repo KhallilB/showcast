@@ -39,26 +39,30 @@ ln -s "$PWD/showcast/skills/showcast" ~/.codex/skills/showcast
 
 ## 3. Use in Your Own Repository
 
-For a published release, install the prebuilt package and the browser:
+Once the first stable release is on npm, install the prebuilt package in your project:
 
 ```bash
-npm install -D showcast playwright
-npx playwright install chromium
+npm install -D showcast
 ```
 
-For an unreleased revision, install from GitHub. npm builds the library during installation:
+Before that release, install the slim branch from GitHub. npm builds Showcast during installation:
 
 ```bash
-npm install -D github:KhallilB/showcast playwright
-npx playwright install chromium
+npm install -D github:KhallilB/showcast#khallil/slim-git-install
 ```
 
-If you cloned `showcast` directly to work on the toolkit or run the verification suite, install dependencies and run `npm run check`:
+Reuse your project's Playwright. Import `chromium` from the package you already use (`playwright`, `@playwright/test`, or `playwright-core`) and pass it to `createStudioStage`. If your project has none of these, add Playwright:
 
 ```bash
-git clone https://github.com/KhallilB/showcast.git
-cd showcast
-npm install
-npx playwright install chromium
-npm run check
+npm install -D playwright
 ```
+
+Try your first recording with the browsers already on your machine. Showcast tries installed Google Chrome first, then Playwright's Chromium. Only if Showcast can't launch a browser, install Chromium without the separate headless shell:
+
+```bash
+npx playwright install --no-shell chromium
+```
+
+If you use only `playwright-core`, run `npx playwright-core install --no-shell chromium` so the browser matches that package's version.
+
+To build and test Showcast itself, follow the [contributor guide](https://github.com/KhallilB/showcast/blob/HEAD/CONTRIBUTING.md).

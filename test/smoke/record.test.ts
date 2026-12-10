@@ -241,10 +241,10 @@ test('finish adds a looping GIF preview from the selected video', async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'showcast-gif-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const published = path.join(root, 'docs', 'media', 'quick-tour.gif');
-  for (const [outputPath, width] of [
-    [undefined, 240],
-    [published, 240],
-    [published, 320],
+  for (const [outputPath, width, fps] of [
+    [undefined, 240, undefined],
+    [published, 240, 12],
+    [published, 320, 25],
   ] as const) {
     await withTemporaryRecording(async (outDir) => {
       const stage = await createStudioStage(chromium, {
@@ -262,7 +262,7 @@ test('finish adds a looping GIF preview from the selected video', async (t) => {
         outDir,
         baseName: 'demo',
         format: 'webm',
-        gifPreview: { durationSeconds: 1, width, outputPath },
+        gifPreview: { durationSeconds: 1, width, fps, outputPath },
       });
       assert.equal(result.gifPath, outputPath ?? path.join(outDir, 'demo.gif'));
       const gif = fs.readFileSync(result.gifPath);
@@ -273,14 +273,23 @@ test('finish adds a looping GIF preview from the selected video', async (t) => {
       assert.ok(
         gif.includes(Buffer.concat([Buffer.from('NETSCAPE2.0'), Buffer.from([3, 1, 0, 0])])),
       );
-      const duration = Number(
+      const probe = JSON.parse(
         execFileSync(
           'ffprobe',
-          ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', result.gifPath],
+          [
+            '-v',
+            'error',
+            '-show_entries',
+            'stream=duration,nb_frames',
+            '-of',
+            'json',
+            result.gifPath,
+          ],
           { encoding: 'utf8' },
         ),
-      );
-      assert.ok(Math.abs(duration - 1) < 0.02, `Expected a one-second GIF, got ${duration}s`);
+      ).streams[0];
+      assert.equal(Number(probe.nb_frames), fps ?? 20);
+      assert.ok(Math.abs(Number(probe.duration) - 1) < 0.02, probe.duration);
       assert.ok(fs.statSync(result.webmPath).size > 0);
       assert.equal(result.mp4Path, null);
     }, root);
