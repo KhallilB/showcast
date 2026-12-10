@@ -39,7 +39,14 @@ ln -s "$PWD/showcast/skills/showcast" ~/.codex/skills/showcast
 
 ## 3. Use in Your Own Repository
 
-Add `showcast` and `playwright` as development dependencies in the project you want to record, then make sure Chromium is installed:
+For a published release, install the prebuilt package and the browser:
+
+```bash
+npm install -D showcast playwright
+npx playwright install chromium
+```
+
+For an unreleased revision, install from GitHub. npm builds the library during installation:
 
 ```bash
 npm install -D github:KhallilB/showcast playwright

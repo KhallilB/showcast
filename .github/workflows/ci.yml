@@ -65,6 +65,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@v3
+        if: github.event_name != 'release'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Scan the release checkout
+        if: github.event_name == 'release'
+        uses: docker://ghcr.io/gitleaks/gitleaks:v8.24.3
+        with:
+          args: dir --redact .
