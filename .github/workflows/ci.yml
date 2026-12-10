@@ -28,7 +28,9 @@ jobs:
         run: npm ci
 
       - name: Verify Git install from a fresh project
-        run: bash scripts/check-install.sh "git+file://${GITHUB_WORKSPACE}#${GITHUB_SHA}"
+        run: |
+          cp -R test/consumer "$RUNNER_TEMP/git-consumer"
+          npm --prefix "$RUNNER_TEMP/git-consumer" install-test "git+file://${GITHUB_WORKSPACE}#${GITHUB_SHA}"
 
       - name: Install Playwright Chromium
         run: npx playwright install chromium
@@ -39,7 +41,8 @@ jobs:
       - name: Pack the compiled release and verify a fresh install
         run: |
           archive=$(npm pack --ignore-scripts --silent --pack-destination "$RUNNER_TEMP")
-          bash scripts/check-install.sh "$RUNNER_TEMP/$archive"
+          cp -R test/consumer "$RUNNER_TEMP/archive-consumer"
+          npm --prefix "$RUNNER_TEMP/archive-consumer" install-test "$RUNNER_TEMP/$archive"
 
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'release'

@@ -29,6 +29,19 @@ npm run check
 
 ## Publish a prebuilt npm release
 
-For the first release, run `npm ci`, `npm run check`, and `npm pack --ignore-scripts` from the release checkout. Run `bash scripts/check-install.sh "$PWD/showcast-0.1.0.tgz"` and publish that same archive from an authenticated npm account with `npm publish ./showcast-0.1.0.tgz --access public`.
+For the first release, run `npm ci` and `npm run check` from the release checkout. Pack the build and test it from a temporary consumer project with Node 24:
+
+```bash
+archive=$(npm pack --ignore-scripts --silent)
+(
+  set -e
+  consumer=$(mktemp -d)
+  trap 'rm -rf "$consumer"' EXIT
+  cp test/consumer/* "$consumer/"
+  npm --prefix "$consumer" install-test "$PWD/$archive"
+)
+```
+
+After the test passes, publish that archive from an authenticated npm account with `npm publish "./$archive" --access public`.
 
 In the package's npm settings, add GitHub Actions as a trusted publisher for `KhallilB/showcast`, workflow `release.yml`, with direct publishing enabled. For subsequent versions, update the manifest and lockfile, then publish a GitHub Release tagged `v<version>`. CI installs the packed archive into a fresh project. The release job publishes those exact bytes after all checks pass. Prereleases use the `next` npm tag.

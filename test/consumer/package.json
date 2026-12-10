@@ -1,0 +1,12 @@
+{
+  "name": "showcast-install-test",
+  "private": true,
+  "scripts": {
+    "test": "tsc --noEmit --strict --target es2023 --module nodenext consumer.mts && node consumer.mts"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "playwright": "1.65.2",
+    "typescript": "5.9.3"
+  }
+}
