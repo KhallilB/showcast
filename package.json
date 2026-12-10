@@ -2,6 +2,10 @@
   "name": "showcast",
   "version": "0.1.0",
   "description": "Zero-dependency TypeScript toolkit and AI agent skill for recording smooth 60fps product walkthrough videos across 720p, 1080p, 1440p, and responsive breakpoints with Playwright.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KhallilB/showcast.git"
+  },
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
@@ -13,9 +17,10 @@
     }
   },
   "files": [
-    "dist",
-    "src",
+    "dist/**/*.js",
+    "dist/**/*.d.ts",
     "skills",
+    "docs/guides/setup.md",
     "README.md",
     "LICENSE"
   ],
@@ -36,6 +41,7 @@
     }
   },
   "scripts": {
+    "prepare": "npm run build",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",

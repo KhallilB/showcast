@@ -17,8 +17,8 @@ export interface DirectCaptureFinalizeInputs {
   directMimeType: string;
   hasAudio: boolean;
   pendingKeyframes: PendingKeyframe[];
-  webmOutputPath: string;
-  mp4OutputPath: string;
+  webmOutputPath: string | null;
+  mp4OutputPath: string | null;
   fps?: number;
   videoBitsPerSecond?: number;
 }
@@ -41,7 +41,7 @@ async function postProcessDirectMasterInChromium({
   secondaryContainer: 'webm' | 'mp4';
   hasAudio: boolean;
   pendingKeyframes: PendingKeyframe[];
-  secondaryOutputPath: string;
+  secondaryOutputPath: string | null;
   videoBitsPerSecond: number;
 }): Promise<void> {
   const postContext = await browser.newContext();
@@ -110,6 +110,11 @@ async function postProcessDirectMasterInChromium({
       video.removeAttribute('src');
       video.load();
     });
+  }
+
+  if (!secondaryOutputPath) {
+    await postContext.close();
+    return;
   }
 
   const transcodeMeta = await postPage.evaluate(
@@ -231,23 +236,27 @@ export async function finalizeDirectCaptureOutputs({
   );
   const isMp4Master = directMimeType.startsWith('video/mp4');
 
+  const masterPath = isMp4Master
+    ? (mp4OutputPath ?? path.join(tempDirectory, 'master.mp4'))
+    : (webmOutputPath ?? rawDirectPath);
+  const secondaryOutputPath = isMp4Master ? webmOutputPath : mp4OutputPath;
   if (isMp4Master) {
-    finalizeMp4FastStart(rawDirectPath, mp4OutputPath, ffmpegBinary, capabilities.supportsH264Mp4);
-  } else {
+    finalizeMp4FastStart(rawDirectPath, masterPath, ffmpegBinary, capabilities.supportsH264Mp4);
+  } else if (webmOutputPath) {
     fs.copyFileSync(rawDirectPath, webmOutputPath);
   }
-
-  const masterPath = isMp4Master ? mp4OutputPath : webmOutputPath;
+  if (!secondaryOutputPath && pendingKeyframes.length === 0) return;
 
   if (hasFullFfmpeg && ffmpegBinary) {
     await browser.close();
     extractKeyframesWithFfmpeg(ffmpegBinary, masterPath, pendingKeyframes);
 
+    if (!secondaryOutputPath) return;
     if (isMp4Master) {
       runCommandWithDiagnostics(ffmpegBinary, [
         '-y',
         '-i',
-        mp4OutputPath,
+        masterPath,
         '-c:v',
         'libvpx-vp9',
         '-crf',
@@ -261,13 +270,13 @@ export async function finalizeDirectCaptureOutputs({
         '-row-mt',
         '1',
         ...(hasAudio ? ['-c:a', 'libopus', '-b:a', '128k'] : ['-an']),
-        webmOutputPath,
+        secondaryOutputPath,
       ]);
     } else {
       runCommandWithDiagnostics(ffmpegBinary, [
         '-y',
         '-i',
-        webmOutputPath,
+        masterPath,
         '-c:v',
         'libx264',
         '-preset',
@@ -279,7 +288,7 @@ export async function finalizeDirectCaptureOutputs({
         ...(hasAudio ? ['-c:a', 'aac', '-b:a', '128k'] : ['-an']),
         '-movflags',
         '+faststart',
-        mp4OutputPath,
+        secondaryOutputPath,
       ]);
     }
     return;
@@ -293,7 +302,7 @@ export async function finalizeDirectCaptureOutputs({
     secondaryContainer: isMp4Master ? 'webm' : 'mp4',
     hasAudio,
     pendingKeyframes,
-    secondaryOutputPath: isMp4Master ? webmOutputPath : mp4OutputPath,
+    secondaryOutputPath,
     videoBitsPerSecond,
   });
 }

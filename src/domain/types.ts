@@ -153,7 +153,10 @@ export interface DirectCaptureStopResult {
   mimeType: string;
 }
 
+export type VideoFormatPreset = 'both' | 'mp4' | 'webm';
+
 export interface ScriptMarkdownOptions {
+  format?: VideoFormatPreset;
   title: string;
   width: number;
   height: number;
@@ -170,18 +173,31 @@ export interface ScriptMarkdownOptions {
   durationMs?: number;
 }
 
-export interface FinishRecordingOptions {
+export interface GifPreviewOptions {
+  fps?: number;
+  encoder?: 'ffmpeg' | 'gifski';
+  startSeconds?: number;
+  outputPath?: string;
+  durationSeconds?: number;
+  width?: number;
+}
+
+export interface FinishRecordingOptions<F extends VideoFormatPreset = VideoFormatPreset> {
+  format?: F;
+  gifPreview?: boolean | GifPreviewOptions;
   outDir: string;
   baseName?: string;
   musicCredit?: string | null;
   videoBitsPerSecond?: number;
 }
 
-export interface RecordingResult {
-  webmPath: string;
-  mp4Path: string;
+export interface RecordingResult<F extends VideoFormatPreset = 'both'> {
+  webmPath: F extends 'mp4' ? string | null : string;
+  mp4Path: F extends 'webm' ? string | null : string;
   vttPath: string;
   scriptPath: string;
+  gifPath: string | null;
+  gifBytes: number;
   webmBytes: number;
   mp4Bytes: number;
   width: number;

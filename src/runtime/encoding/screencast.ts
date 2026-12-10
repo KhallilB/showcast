@@ -10,8 +10,8 @@ export interface ScreencastEncodeInputs {
   tempDirectory: string;
   rawVideoPath: string;
   audioBase64: string;
-  webmOutputPath: string;
-  mp4OutputPath: string;
+  webmOutputPath: string | null;
+  mp4OutputPath: string | null;
   fps?: number;
   videoBitsPerSecond?: number;
 }
@@ -29,8 +29,8 @@ function encodeWithFullFfmpeg({
   tempDirectory: string;
   rawVideoPath: string;
   audioBase64: string;
-  webmOutputPath: string;
-  mp4OutputPath: string;
+  webmOutputPath: string | null;
+  mp4OutputPath: string | null;
   fps?: number;
 }): void {
   const inputArgs = ['-i', rawVideoPath];
@@ -49,43 +49,47 @@ function encodeWithFullFfmpeg({
     mp4StreamArgs.push('-an');
   }
 
-  runCommandWithDiagnostics(ffmpegBinary, [
-    '-y',
-    ...inputArgs,
-    ...webmStreamArgs,
-    ...rateArgs,
-    '-c:v',
-    'libvpx-vp9',
-    '-crf',
-    '33',
-    '-b:v',
-    '0',
-    '-deadline',
-    'good',
-    '-cpu-used',
-    '4',
-    '-row-mt',
-    '1',
-    webmOutputPath,
-  ]);
+  if (webmOutputPath) {
+    runCommandWithDiagnostics(ffmpegBinary, [
+      '-y',
+      ...inputArgs,
+      ...webmStreamArgs,
+      ...rateArgs,
+      '-c:v',
+      'libvpx-vp9',
+      '-crf',
+      '33',
+      '-b:v',
+      '0',
+      '-deadline',
+      'good',
+      '-cpu-used',
+      '4',
+      '-row-mt',
+      '1',
+      webmOutputPath,
+    ]);
+  }
 
-  runCommandWithDiagnostics(ffmpegBinary, [
-    '-y',
-    ...inputArgs,
-    ...mp4StreamArgs,
-    ...rateArgs,
-    '-c:v',
-    'libx264',
-    '-preset',
-    'medium',
-    '-crf',
-    '22',
-    '-pix_fmt',
-    'yuv420p',
-    '-movflags',
-    '+faststart',
-    mp4OutputPath,
-  ]);
+  if (mp4OutputPath) {
+    runCommandWithDiagnostics(ffmpegBinary, [
+      '-y',
+      ...inputArgs,
+      ...mp4StreamArgs,
+      ...rateArgs,
+      '-c:v',
+      'libx264',
+      '-preset',
+      'medium',
+      '-crf',
+      '22',
+      '-pix_fmt',
+      'yuv420p',
+      '-movflags',
+      '+faststart',
+      mp4OutputPath,
+    ]);
+  }
 }
 
 /**
@@ -123,7 +127,7 @@ async function encodeWithChromiumMediaRecorder({
   await muxPage.goto('http://127.0.0.1:19998/mux');
 
   const encodedStreams = await muxPage.evaluate(
-    async ({ hasAudio, targetBitrate }) => {
+    async ({ hasAudio, targetBitrate, formats }) => {
       const videoEl = document.getElementById('raw-video') as HTMLVideoElement & {
         captureStream(): MediaStream;
       };
@@ -151,99 +155,77 @@ async function encodeWithChromiumMediaRecorder({
       }
 
       const combinedStream = new MediaStream(combinedTracks);
-      const webmMime = (
-        hasAudio
-          ? ['video/webm;codecs=vp9,opus', 'video/webm']
-          : ['video/webm;codecs=vp9', 'video/webm']
-      ).find((mime) => MediaRecorder.isTypeSupported(mime));
-      const mp4Mime = (
-        hasAudio
-          ? [
-              'video/mp4;codecs=avc1.640034,mp4a.40.2',
-              'video/mp4;codecs=avc1.640033,mp4a.40.2',
-              'video/mp4;codecs=avc1.64002A,mp4a.40.2',
-              'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
-              'video/mp4',
-            ]
-          : [
-              'video/mp4;codecs=avc1.640034',
-              'video/mp4;codecs=avc1.640033',
-              'video/mp4;codecs=avc1.64002A',
-              'video/mp4;codecs=avc1.42E01E',
-              'video/mp4',
-            ]
-      ).find((mime) => MediaRecorder.isTypeSupported(mime));
+      const webmCandidates = hasAudio
+        ? ['video/webm;codecs=vp9,opus', 'video/webm']
+        : ['video/webm;codecs=vp9', 'video/webm'];
+      const mp4Candidates = hasAudio
+        ? [
+            'video/mp4;codecs=avc1.640034,mp4a.40.2',
+            'video/mp4;codecs=avc1.640033,mp4a.40.2',
+            'video/mp4;codecs=avc1.64002A,mp4a.40.2',
+            'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+            'video/mp4',
+          ]
+        : [
+            'video/mp4;codecs=avc1.640034',
+            'video/mp4;codecs=avc1.640033',
+            'video/mp4;codecs=avc1.64002A',
+            'video/mp4;codecs=avc1.42E01E',
+            'video/mp4',
+          ];
 
-      if (!webmMime || !mp4Mime) {
-        throw new Error(
-          'Full FFmpeg is not installed and headless Chromium lacks MP4 MediaRecorder support. Install ffmpeg on PATH.',
-        );
-      }
-
-      const webmRecorder = new MediaRecorder(combinedStream, {
-        mimeType: webmMime,
-        videoBitsPerSecond: targetBitrate,
+      const recordings = formats.map((format) => {
+        const candidates = format === 'webm' ? webmCandidates : mp4Candidates;
+        const mimeType = candidates.find((mime) => MediaRecorder.isTypeSupported(mime));
+        if (!mimeType) throw new Error(`Chromium cannot encode ${format}. Install ffmpeg on PATH.`);
+        const recorder = new MediaRecorder(combinedStream, {
+          mimeType,
+          videoBitsPerSecond: targetBitrate,
+        });
+        const chunks: Blob[] = [];
+        recorder.ondataavailable = ({ data }) => {
+          if (data.size) chunks.push(data);
+        };
+        const blob = new Promise<Blob>((resolve) => {
+          recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
+        });
+        return { format, recorder, blob };
       });
-      const mp4Recorder = new MediaRecorder(combinedStream, {
-        mimeType: mp4Mime,
-        videoBitsPerSecond: targetBitrate,
-      });
-
-      const webmChunks: Blob[] = [];
-      const mp4Chunks: Blob[] = [];
-      webmRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) webmChunks.push(event.data);
-      };
-      mp4Recorder.ondataavailable = (event) => {
-        if (event.data.size > 0) mp4Chunks.push(event.data);
-      };
-
-      const webmStopped = new Promise((resolve) => {
-        webmRecorder.onstop = resolve;
-      });
-      const mp4Stopped = new Promise((resolve) => {
-        mp4Recorder.onstop = resolve;
-      });
-
-      webmRecorder.start(1000);
-      mp4Recorder.start(1000);
+      for (const { recorder } of recordings) recorder.start(1000);
       await videoEl.play();
       await new Promise((resolve) => {
         videoEl.onended = resolve;
       });
 
-      webmRecorder.stop();
-      mp4Recorder.stop();
-      await Promise.all([webmStopped, mp4Stopped]);
-      if (audioContext) await audioContext.close();
-
+      for (const { recorder } of recordings) recorder.stop();
       const store = window as unknown as Record<string, Blob>;
-      store.__showcastFallbackWebm = new Blob(webmChunks, { type: webmMime });
-      store.__showcastFallbackMp4 = new Blob(mp4Chunks, { type: mp4Mime });
-      return {
-        webmByteLength: store.__showcastFallbackWebm.size,
-        mp4ByteLength: store.__showcastFallbackMp4.size,
-      };
+      const streams = await Promise.all(
+        recordings.map(async ({ format, blob }) => {
+          const key = `__showcastFallback_${format}`;
+          store[key] = await blob;
+          return { format, key, bytes: store[key].size };
+        }),
+      );
+      if (audioContext) await audioContext.close();
+      return streams;
     },
-    { hasAudio: Boolean(audioBuffer), targetBitrate: videoBitsPerSecond },
+    {
+      hasAudio: Boolean(audioBuffer),
+      targetBitrate: videoBitsPerSecond,
+      formats: [...(webmOutputPath ? ['webm'] : []), ...(mp4OutputPath ? ['mp4'] : [])],
+    },
   );
 
-  await streamPageBlobToFile(
-    muxPage,
-    '__showcastFallbackWebm',
-    encodedStreams.webmByteLength,
-    webmOutputPath,
-  );
-  const unoptimizedMp4Path = path.join(tempDirectory, 'unoptimized.mp4');
-  await streamPageBlobToFile(
-    muxPage,
-    '__showcastFallbackMp4',
-    encodedStreams.mp4ByteLength,
-    unoptimizedMp4Path,
-  );
+  for (const { format, key, bytes } of encodedStreams) {
+    if (format === 'mp4' && mp4OutputPath) {
+      const rawMp4Path = path.join(tempDirectory, 'unoptimized.mp4');
+      await streamPageBlobToFile(muxPage, key, bytes, rawMp4Path);
+      finalizeMp4FastStart(rawMp4Path, mp4OutputPath, null, false);
+    } else if (webmOutputPath) {
+      await streamPageBlobToFile(muxPage, key, bytes, webmOutputPath);
+    }
+  }
   await muxContext.close();
-
-  finalizeMp4FastStart(unoptimizedMp4Path, mp4OutputPath, null, false);
 }
 
 export async function encodeRecordingOutputs(inputs: ScreencastEncodeInputs): Promise<void> {

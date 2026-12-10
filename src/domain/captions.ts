@@ -114,8 +114,12 @@ export function renderScriptMarkdown({
   cues,
   musicCredit = null,
   baseName = 'walkthrough',
+  format = 'both',
   durationMs = cues.at(-1)?.endMs ?? 0,
 }: ScriptMarkdownOptions): string {
+  const videoFiles = (format === 'both' ? ['webm', 'mp4'] : [format])
+    .map((extension) => `\`${baseName}.${extension}\``)
+    .join(' + ');
   const durationSeconds = Math.round(durationMs / 1000);
   const ratio = aspectRatioLabel ?? formatAspectRatio(width, height);
   const rateDetail = fps ? ` @ \`${fps}fps\`` : '';
@@ -131,7 +135,7 @@ export function renderScriptMarkdown({
     `- Resolution: \`${width}×${height}\` (${ratio} studio stage)${rateDetail}${speedDetail}`,
     ...(hasDistinctViewport ? [`- App Breakpoint: \`${appWidth}×${appHeight}\``] : []),
     `- Duration: ~${durationSeconds}s`,
-    `- Video: \`${baseName}.webm\` + \`${baseName}.mp4\``,
+    `- Video: ${videoFiles}`,
     `- Captions: \`${baseName}.vtt\``,
     ...(musicCredit ? [`- Music: ${musicCredit}`] : []),
     '',

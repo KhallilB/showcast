@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Browser, BrowserContext, Page } from 'playwright-core';
 import { renderScriptMarkdown, renderWebVtt } from '../../domain/captions.ts';
+import { resolveGifPreview } from '../../domain/presets.ts';
 import type {
   CaptureMode,
   FinishRecordingOptions,
@@ -9,8 +10,10 @@ import type {
   PendingKeyframe,
   RecordingResult,
   StageLayout,
+  VideoFormatPreset,
 } from '../../domain/types.ts';
 import { finalizeDirectCaptureOutputs } from '../encoding/direct-capture.ts';
+import { writeGifPreview } from '../encoding/gif-preview.ts';
 import { encodeRecordingOutputs } from '../encoding/screencast.ts';
 
 const DIRECT_CHUNK_BYTES = 4 * 1024 * 1024;
@@ -31,6 +34,10 @@ export interface RecordingSession {
   recordingStartMs: number;
 }
 
+export function finishRecording<F extends VideoFormatPreset>(
+  session: RecordingSession,
+  options: FinishRecordingOptions<F>,
+): Promise<RecordingResult<F>>;
 export async function finishRecording(
   {
     browser,
@@ -50,17 +57,23 @@ export async function finishRecording(
   {
     outDir,
     baseName = 'walkthrough',
+    format = 'both',
+    gifPreview,
     musicCredit = null,
     videoBitsPerSecond: finishBitrate,
   }: FinishRecordingOptions,
-): Promise<RecordingResult> {
+): Promise<RecordingResult<VideoFormatPreset>> {
   if (!outDir) {
     throw new Error('finish() requires a valid outDir path.');
   }
+  if (format !== 'both' && format !== 'mp4' && format !== 'webm') {
+    throw new Error("finish() format must be 'both', 'mp4', or 'webm'.");
+  }
+  const preview = resolveGifPreview(gifPreview);
   fs.mkdirSync(outDir, { recursive: true });
 
-  const webmPath = path.join(outDir, `${baseName}.webm`);
-  const mp4Path = path.join(outDir, `${baseName}.mp4`);
+  const webmPath = format === 'mp4' ? null : path.join(outDir, `${baseName}.webm`);
+  const mp4Path = format === 'webm' ? null : path.join(outDir, `${baseName}.mp4`);
   const vttPath = path.join(outDir, `${baseName}.vtt`);
   const scriptPath = path.join(outDir, 'demo-script.md');
   const targetBitrate = finishBitrate ?? layout.videoBitsPerSecond;
@@ -143,16 +156,29 @@ export async function finishRecording(
       musicCredit,
       baseName,
       durationMs,
+      format,
     }),
   );
 
+  const previewSource = mp4Path ?? webmPath;
+  const gifPath =
+    preview && previewSource
+      ? await writeGifPreview(
+          previewSource,
+          preview.outputPath ?? path.join(outDir, `${baseName}.gif`),
+          preview,
+        )
+      : null;
+
   return {
+    gifPath,
+    gifBytes: gifPath ? fs.statSync(gifPath).size : 0,
     webmPath,
     mp4Path,
     vttPath,
     scriptPath,
-    webmBytes: fs.statSync(webmPath).size,
-    mp4Bytes: fs.statSync(mp4Path).size,
+    webmBytes: webmPath ? fs.statSync(webmPath).size : 0,
+    mp4Bytes: mp4Path ? fs.statSync(mp4Path).size : 0,
     width: layout.canvasWidth,
     height: layout.canvasHeight,
     appWidth: layout.appWidth,

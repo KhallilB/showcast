@@ -162,11 +162,81 @@ const stage = await createStudioStage(chromium, {
 
 ## Output Bundle (`stage.finish()`)
 
-Calling `await stage.finish({ outDir, baseName = 'walkthrough', musicCredit, videoBitsPerSecond })` stops recording, extracts queued keyframe PNGs offline, finalizes both video containers, cleans up temporary files, and returns metadata (`width`, `height`, `appWidth`, `appHeight`, `fps`, `speed`, `captureMode`, `mp4Bytes`, `webmBytes`, `durationSec`, `errors`) alongside four files in `outDir`:
+Use `await stage.finish({ outDir, format: 'mp4' })` for an MP4, `'webm'` for a WebM, or `'both'` (the default) for both videos. Captions, the demo script, and requested keyframes accompany every preset.
+
+The result reports the path and bytes of each exported video. An omitted video has a null path and zero bytes. A previous take in the same directory keeps its files. Use a fresh directory for a bundle containing only this take.
 
 | File | Format | Purpose |
 | --- | --- | --- |
 | `walkthrough.mp4` | H.264 (`+faststart`) + AAC | Universal playback for Safari, iOS, QuickTime, and social uploads. |
 | `walkthrough.webm` | VP9 video + Opus audio | Compact playback for Chrome, Firefox, Edge, and docs sites. |
+| `walkthrough.gif` | Looping GIF, 20 fps by default | Optional inline preview for a README or issue. |
 | `walkthrough.vtt` | WebVTT subtitle track | Frame-accurate `<track kind="captions">` accessibility and muted viewing. |
 | `demo-script.md` | Markdown table | Human-readable beat sheet with `MM:SS–MM:SS` timestamps, resolution, breakpoint, FPS, and pace. |
+
+
+### Embed a looping preview
+
+Use a GIF to show one action in your README or issue. Start just before the click and leave the result on screen long enough to read. Share the MP4 for the full walkthrough.
+
+With a full FFmpeg build on your PATH (or at `FFMPEG_PATH`), pass `gifPreview: true` for a two-second loop at 20 fps and up to 480 px wide. To pick the action yourself, set the start time and length in seconds. Showcast keeps the aspect ratio.
+
+```ts
+const result = await stage.finish({
+  outDir: 'recordings',
+  baseName: 'quick-tour',
+  format: 'mp4',
+  gifPreview: {
+    outputPath: 'docs/media/quick-tour.gif',
+    startSeconds: 4,
+    durationSeconds: 7,
+    width: 800,
+  },
+});
+console.log(`Preview size: ${(result.gifBytes / 1024 ** 2).toFixed(2)} MiB`);
+```
+
+Embed it with `![Quick tour](docs/media/quick-tour.gif)`. The result includes `gifPath` and `gifBytes`. With the preview off, these are `null` and `0`.
+
+| What you see | What to change |
+| --- | --- |
+| The loop is too large to embed | For a 5 MiB target, start with 7–15 seconds at 20 fps and check `result.gifBytes`. Trim idle time first, then reduce `width` if the text stays readable. |
+| The cursor jumps during a glide or zoom | Try `gifPreview.fps: 25` when the recording captured at least 25 fps. The preview accepts whole numbers from 1 to 50. Raising it above the capture rate adds no new motion. |
+| Gradients look rough | Install the optional [gifski CLI](https://gif.ski/) and set `gifPreview.encoder` to `'gifski'`. Keep FFmpeg installed to extract frames. If gifski is outside your PATH, set `GIFSKI_PATH` to its executable. |
+
+If the selected encoder fails, the full video, its sidecars, and any previous GIF at the destination are already safe on disk.
+
+
+### Keep test recordings temporary
+
+Put the recording and its assertions inside `withTemporaryRecording`. It creates a unique directory and removes it when your callback returns or throws. Pass an existing or new parent directory as the optional second argument to choose where test files live.
+
+```ts
+import assert from 'node:assert/strict';
+import { withTemporaryRecording } from 'showcast';
+
+await withTemporaryRecording(async (outDir) => {
+  const result = await stage.finish({ outDir, gifPreview: true });
+  assert.ok(result.gifBytes > 0);
+});
+```
+
+To keep a GIF, set `gifPreview.outputPath` to a file outside the temporary directory. Relative paths start at the process working directory. Showcast creates missing parent directories and replaces the previous GIF at that path only after encoding succeeds.
+
+### Configure CI previews
+
+Showcast CI links the room-planner preview in the job summary. By default it uploads `quick-tour.gif` as a single-file Actions artifact. To use this action in your own repository, follow the [preview setup for consuming repos](../../skills/showcast/references/ci-previews.md). Set these repository variables under **Settings → Secrets and variables → Actions → Variables**.
+
+| Variable | Default | What you can change |
+| --- | --- | --- |
+| `SHOWCAST_CI_PREVIEWS` | Enabled | Set to `false` to skip the GIF export and upload. The demo smoke test still runs. |
+| `SHOWCAST_PREVIEW_URL` | Unset | Share this existing HTTPS URL and skip the CI GIF export and upload. Your host controls expiry. |
+| `SHOWCAST_PREVIEW_RETENTION_DAYS` | `7` | Positive number of days to keep new preview artifacts, within your repository's retention limit. |
+| `SHOWCAST_PREVIEW_WIDTH` | `800` | Maximum room-planner preview width in pixels. |
+| `SHOWCAST_PREVIEW_SECONDS` | `7` | Seconds of the room-planner night-mode and lamp interaction. |
+
+To refresh this repository's README preview locally, run the following from the repository root. Set `SHOWCAST_PREVIEW_PATH` to choose another filename. The same width and duration variables work locally.
+
+```sh
+SHOWCAST_PREVIEW_PATH=docs/media/quick-tour.gif npm run demo:room-planner -- --smoke
+```

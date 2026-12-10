@@ -2,6 +2,7 @@ import type {
   BreakpointInput,
   BreakpointPreset,
   ChromeStyle,
+  GifPreviewOptions,
   PacingPreset,
   ResolutionPreset,
   StageLayout,
@@ -195,4 +196,47 @@ export function resolveStageLayout({
     videoBitsPerSecond: resolvedBitrate,
     aspectRatioLabel: formatAspectRatio(canvasWidth, canvasHeight),
   };
+}
+
+export const DEFAULT_GIF_FPS = 20;
+
+export function resolveGifPreview(preview: boolean | GifPreviewOptions | undefined) {
+  if (preview === undefined || preview === false) return null;
+  if (preview !== true && (!preview || typeof preview !== 'object' || Array.isArray(preview))) {
+    throw new TypeError('gifPreview must be a boolean or an options object.');
+  }
+  const options = preview === true ? {} : preview;
+  const {
+    startSeconds = 0,
+    durationSeconds = 2,
+    width = 480,
+    fps = DEFAULT_GIF_FPS,
+    outputPath,
+  } = options;
+  if (
+    options.encoder !== undefined &&
+    options.encoder !== 'ffmpeg' &&
+    options.encoder !== 'gifski'
+  ) {
+    throw new TypeError("gifPreview.encoder must be 'ffmpeg' or 'gifski'.");
+  }
+  if (
+    outputPath !== undefined &&
+    (typeof outputPath !== 'string' || !outputPath.toLowerCase().endsWith('.gif'))
+  ) {
+    throw new TypeError('gifPreview.outputPath must name a .gif file.');
+  }
+  if (!Number.isFinite(startSeconds) || startSeconds < 0) {
+    throw new RangeError('gifPreview.startSeconds must be a non-negative finite number.');
+  }
+  if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) {
+    throw new RangeError('gifPreview.durationSeconds must be a positive finite number.');
+  }
+  if (!Number.isInteger(width) || width < 1 || width > 65535) {
+    throw new RangeError('gifPreview.width must be an integer between 1 and 65535.');
+  }
+  if (!Number.isInteger(fps) || fps < 1 || fps > 50) {
+    throw new RangeError('gifPreview.fps must be an integer between 1 and 50.');
+  }
+  return { ...options, startSeconds, durationSeconds, width, fps };
 }

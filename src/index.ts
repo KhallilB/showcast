@@ -52,6 +52,7 @@ export type {
   DirectCaptureStopResult,
   FinishRecordingOptions,
   FrameRatePreset,
+  GifPreviewOptions,
   NarrationCue,
   OpeningCardContent,
   PacingPreset,
@@ -63,12 +64,14 @@ export type {
   StageLayoutInput,
   StudioHostHtmlOptions,
   StudioTheme,
+  VideoFormatPreset,
   ViewportBounds,
 } from './domain/types.ts';
 export type { FfmpegCapabilities, ResolveFfmpegOptions } from './runtime/encoding/ffmpeg.ts';
 export { probeFfmpegCapabilities, resolveFfmpegBinary } from './runtime/encoding/ffmpeg.ts';
 export { createStudioStage } from './runtime/stage/create-studio-stage.ts';
 export { allowStudioIframe } from './runtime/stage/route-handler.ts';
+export { withTemporaryRecording } from './runtime/stage/temporary-recording.ts';
 export type {
   ClickOptions,
   NarrateOptions,

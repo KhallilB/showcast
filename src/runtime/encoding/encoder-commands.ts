@@ -97,10 +97,15 @@ export function extractKeyframesWithFfmpeg(
     const timestampSeconds = Math.max(0, keyframe.timestampMs / 1000).toFixed(3);
     runCommandWithDiagnostics(ffmpegBinary, [
       '-y',
+      // Keep the preceding keyframe so a cue on the final held image still has a frame.
+      '-copyts',
+      '-noaccurate_seek',
       '-ss',
       timestampSeconds,
       '-i',
       masterVideoPath,
+      '-vf',
+      `tpad=stop_mode=clone:stop_duration=${Number(timestampSeconds) + 1},select='gte(t,${timestampSeconds})',setpts=PTS-STARTPTS`,
       '-frames:v',
       '1',
       '-update',

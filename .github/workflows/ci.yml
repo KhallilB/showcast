@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -26,14 +27,44 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Verify Git install from a fresh project
+        run: |
+          cp -R test/consumer "$RUNNER_TEMP/git-consumer"
+          npm --prefix "$RUNNER_TEMP/git-consumer" install-test "git+file://${GITHUB_WORKSPACE}#${GITHUB_SHA}"
+
       - name: Install Playwright Chromium
         run: npx playwright install chromium
 
       - name: Run lint, typecheck, build, unit & smoke tests
         run: npm run check
 
+      - name: Pack the compiled release and verify a fresh install
+        run: |
+          archive=$(npm pack --ignore-scripts --silent --pack-destination "$RUNNER_TEMP")
+          cp -R test/consumer "$RUNNER_TEMP/archive-consumer"
+          npm --prefix "$RUNNER_TEMP/archive-consumer" install-test "$RUNNER_TEMP/$archive"
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'release'
+        with:
+          name: npm-release
+          path: ${{ runner.temp }}/showcast-*.tgz
+          if-no-files-found: error
+
       - name: Run room-planner demo (smoke)
+        env:
+          SHOWCAST_PREVIEW_PATH: ${{ vars.SHOWCAST_CI_PREVIEWS != 'false' && !vars.SHOWCAST_PREVIEW_URL && format('{0}/showcast-preview/quick-tour.gif', runner.temp) || '' }}
+          SHOWCAST_PREVIEW_WIDTH: ${{ vars.SHOWCAST_PREVIEW_WIDTH }}
+          SHOWCAST_PREVIEW_SECONDS: ${{ vars.SHOWCAST_PREVIEW_SECONDS }}
         run: npm run demo:room-planner -- --smoke
+
+      - name: Share the room-planner preview
+        if: vars.SHOWCAST_CI_PREVIEWS != 'false'
+        uses: ./actions/preview
+        with:
+          url: ${{ vars.SHOWCAST_PREVIEW_URL }}
+          path: ${{ runner.temp }}/showcast-preview/quick-tour.gif
+          retention-days: ${{ vars.SHOWCAST_PREVIEW_RETENTION_DAYS || '7' }}
 
       - name: Run api-monitor demo (smoke)
         run: npm run demo:api-monitor -- --smoke
@@ -49,6 +80,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@v3
+        if: github.event_name != 'release'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Scan the release checkout
+        if: github.event_name == 'release'
+        uses: docker://ghcr.io/gitleaks/gitleaks:v8.24.3
+        with:
+          args: dir --redact .

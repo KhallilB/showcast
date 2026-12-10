@@ -8,7 +8,7 @@ Showcast runs on Node.js and uses Playwright's Chromium browser to drive and rec
 | --- | --- | --- |
 | **Node.js** | `22.6+` (`22.18+` or `24+` runs `.ts` directly) | Runs TypeScript recording scripts with zero extra build tools. |
 | **Playwright / Chrome** | `1.48+` | Drives your app across desktop/mobile breakpoints and captures the GPU tab up to `1440p @ 60fps`. |
-| **FFmpeg** *(Linux / Windows only)* | `6.0+` | Encodes `.webm` and Safari `.mp4` files. Optional on macOS. |
+| **FFmpeg** | `6.0+` | Encodes `.webm` and Safari `.mp4` files. Required for GIF previews on every OS. Otherwise optional on macOS. |
 
 ### Video encoding by operating system
 
@@ -39,19 +39,30 @@ ln -s "$PWD/showcast/skills/showcast" ~/.codex/skills/showcast
 
 ## 3. Use in Your Own Repository
 
-Add `showcast` and `playwright` as development dependencies in the project you want to record, then make sure Chromium is installed:
+Once the first stable release is on npm, install the prebuilt package in your project:
 
 ```bash
-npm install -D github:KhallilB/showcast playwright
-npx playwright install chromium
+npm install -D showcast
 ```
 
-If you cloned `showcast` directly to work on the toolkit or run the verification suite, install dependencies and run `npm run check`:
+Until then, install from GitHub. npm builds Showcast during installation.
 
 ```bash
-git clone https://github.com/KhallilB/showcast.git
-cd showcast
-npm install
-npx playwright install chromium
-npm run check
+npm install -D github:KhallilB/showcast#main
 ```
+
+Reuse your project's Playwright. Import `chromium` from the package you already use (`playwright`, `@playwright/test`, or `playwright-core`) and pass it to `createStudioStage`. If your project has none of these, add Playwright:
+
+```bash
+npm install -D playwright
+```
+
+Try your first recording with the browsers already on your machine. Showcast tries installed Google Chrome first, then Playwright's Chromium. Only if Showcast can't launch a browser, install Chromium without the separate headless shell:
+
+```bash
+npx playwright install --no-shell chromium
+```
+
+If you use only `playwright-core`, run `npx playwright-core install --no-shell chromium` so the browser matches that package's version.
+
+To build and test Showcast itself, follow the [contributor guide](https://github.com/KhallilB/showcast/blob/HEAD/CONTRIBUTING.md).

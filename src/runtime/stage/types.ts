@@ -14,6 +14,7 @@ import type {
   ResolutionPreset,
   StageLayout,
   StudioTheme,
+  VideoFormatPreset,
 } from '../../domain/types.ts';
 import type { allowStudioIframe } from './route-handler.ts';
 
@@ -110,5 +111,7 @@ export interface StudioStage {
   typeText: (locator: Locator, text: string, options?: { delayMs?: number }) => Promise<void>;
   narrate: (text: string, holdMs?: number, options?: NarrateOptions) => Promise<void>;
   showClosingCard: (card: ClosingCardContent) => Promise<void>;
-  finish: (options: FinishRecordingOptions) => Promise<RecordingResult>;
+  finish: <F extends VideoFormatPreset = 'both'>(
+    options: FinishRecordingOptions<F>,
+  ) => Promise<RecordingResult<F>>;
 }
