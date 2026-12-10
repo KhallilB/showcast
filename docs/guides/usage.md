@@ -162,7 +162,9 @@ const stage = await createStudioStage(chromium, {
 
 ## Output Bundle (`stage.finish()`)
 
-Calling `await stage.finish({ outDir, baseName = 'walkthrough', musicCredit, videoBitsPerSecond })` stops recording, extracts queued keyframe PNGs offline, finalizes both video containers, cleans up temporary files, and returns metadata (`width`, `height`, `appWidth`, `appHeight`, `fps`, `speed`, `captureMode`, `mp4Bytes`, `webmBytes`, `durationSec`, `errors`) alongside four files in `outDir`:
+Use `await stage.finish({ outDir, format: 'mp4' })` for an MP4, `'webm'` for a WebM, or `'both'` (the default) for both videos. Captions, the demo script, and requested keyframes accompany every preset.
+
+The result reports the path and bytes of each exported video. An omitted video has a null path and zero bytes. A previous take in the same directory keeps its files. Use a fresh directory for a bundle containing only this take.
 
 | File | Format | Purpose |
 | --- | --- | --- |

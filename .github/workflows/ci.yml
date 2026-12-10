@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -27,26 +28,25 @@ jobs:
         run: npm ci
 
       - name: Verify Git install from a fresh project
-        run: |
-          playwright_version=$(node -p "require('playwright/package.json').version")
-          node_types_version=$(node -p "require('@types/node/package.json').version")
-          cd "$(mktemp -d)"
-          npm init -y >/dev/null
-          npm install --no-audit --no-fund "git+file://${GITHUB_WORKSPACE}#${GITHUB_SHA}" \
-            "playwright@$playwright_version" "@types/node@$node_types_version"
-          cat > consumer.mts <<'TS'
-          import assert from 'node:assert/strict';
-          import { createStudioStage } from 'showcast';
-          assert.equal(typeof createStudioStage, 'function');
-          TS
-          node consumer.mts
-          "$GITHUB_WORKSPACE/node_modules/.bin/tsc" --noEmit --strict --target es2023 --module nodenext consumer.mts
+        run: bash scripts/check-install.sh "git+file://${GITHUB_WORKSPACE}#${GITHUB_SHA}"
 
       - name: Install Playwright Chromium
         run: npx playwright install chromium
 
       - name: Run lint, typecheck, build, unit & smoke tests
         run: npm run check
+
+      - name: Pack the compiled release and verify a fresh install
+        run: |
+          archive=$(npm pack --ignore-scripts --silent --pack-destination "$RUNNER_TEMP")
+          bash scripts/check-install.sh "$RUNNER_TEMP/$archive"
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'release'
+        with:
+          name: npm-release
+          path: ${{ runner.temp }}/showcast-*.tgz
+          if-no-files-found: error
 
       - name: Run room-planner demo (smoke)
         run: npm run demo:room-planner -- --smoke

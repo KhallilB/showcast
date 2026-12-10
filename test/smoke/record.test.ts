@@ -199,3 +199,37 @@ test('createStudioStage frames a 390x844 mobile breakpoint inside 720p at 30fps 
     fs.rmSync(outDir, { recursive: true, force: true });
   }
 });
+
+for (const format of ['mp4', 'webm'] as const) {
+  test(`finish writes only the requested ${format} and its sidecars`, async (t) => {
+    const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'showcast-format-'));
+    t.after(() => fs.rmSync(outDir, { recursive: true, force: true }));
+    const stage = await createStudioStage(chromium, {
+      appUrl: 'http://127.0.0.1/',
+      resolution: '720p',
+      fps: 24,
+      onRoute: async (route) => {
+        await route.fulfill({ contentType: 'text/html', body: '<main>Export preview</main>' });
+        return true;
+      },
+    });
+    await stage.app.getByRole('main').waitFor();
+    await stage.narrate('Export preview', 1400, { keyframePath: path.join(outDir, 'frame.png') });
+    const result = await stage.finish({ outDir, format });
+    const other = format === 'mp4' ? 'webm' : 'mp4';
+    assert.equal(result[`${other}Path`], null);
+    assert.equal(result[`${other}Bytes`], 0);
+    assert.equal(
+      result[`${format}Bytes`],
+      fs.statSync(path.join(outDir, `walkthrough.${format}`)).size,
+    );
+    assert.ok(result[`${format}Bytes`] > 1000);
+    assert.deepEqual(
+      fs.readdirSync(outDir).sort(),
+      ['demo-script.md', 'frame.png', `walkthrough.${format}`, 'walkthrough.vtt'].sort(),
+    );
+    assert.ok(
+      fs.readFileSync(result.scriptPath, 'utf8').includes(`- Video: \`walkthrough.${format}\`\n`),
+    );
+  });
+}

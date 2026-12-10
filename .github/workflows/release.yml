@@ -1,0 +1,41 @@
+name: Publish prebuilt npm package
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-release
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: Publish the verified archive
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          archive="showcast-${RELEASE_TAG#v}.tgz"
+          version=$(tar -xOf "$archive" package/package.json | node -p "JSON.parse(require('fs').readFileSync(0)).version")
+          test "$RELEASE_TAG" = "v$version"
+          tag=latest
+          if [[ "$PRERELEASE" == true || "$version" == *-* ]]; then tag=next; fi
+          npm publish "$archive" --access public --tag "$tag"

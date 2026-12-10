@@ -9,6 +9,7 @@ import type {
   PendingKeyframe,
   RecordingResult,
   StageLayout,
+  VideoFormatPreset,
 } from '../../domain/types.ts';
 import { finalizeDirectCaptureOutputs } from '../encoding/direct-capture.ts';
 import { encodeRecordingOutputs } from '../encoding/screencast.ts';
@@ -31,6 +32,10 @@ export interface RecordingSession {
   recordingStartMs: number;
 }
 
+export function finishRecording<F extends VideoFormatPreset>(
+  session: RecordingSession,
+  options: FinishRecordingOptions<F>,
+): Promise<RecordingResult<F>>;
 export async function finishRecording(
   {
     browser,
@@ -50,17 +55,21 @@ export async function finishRecording(
   {
     outDir,
     baseName = 'walkthrough',
+    format = 'both',
     musicCredit = null,
     videoBitsPerSecond: finishBitrate,
   }: FinishRecordingOptions,
-): Promise<RecordingResult> {
+): Promise<RecordingResult<VideoFormatPreset>> {
   if (!outDir) {
     throw new Error('finish() requires a valid outDir path.');
   }
+  if (format !== 'both' && format !== 'mp4' && format !== 'webm') {
+    throw new Error("finish() format must be 'both', 'mp4', or 'webm'.");
+  }
   fs.mkdirSync(outDir, { recursive: true });
 
-  const webmPath = path.join(outDir, `${baseName}.webm`);
-  const mp4Path = path.join(outDir, `${baseName}.mp4`);
+  const webmPath = format === 'mp4' ? null : path.join(outDir, `${baseName}.webm`);
+  const mp4Path = format === 'webm' ? null : path.join(outDir, `${baseName}.mp4`);
   const vttPath = path.join(outDir, `${baseName}.vtt`);
   const scriptPath = path.join(outDir, 'demo-script.md');
   const targetBitrate = finishBitrate ?? layout.videoBitsPerSecond;
@@ -143,6 +152,7 @@ export async function finishRecording(
       musicCredit,
       baseName,
       durationMs,
+      format,
     }),
   );
 
@@ -151,8 +161,8 @@ export async function finishRecording(
     mp4Path,
     vttPath,
     scriptPath,
-    webmBytes: fs.statSync(webmPath).size,
-    mp4Bytes: fs.statSync(mp4Path).size,
+    webmBytes: webmPath ? fs.statSync(webmPath).size : 0,
+    mp4Bytes: mp4Path ? fs.statSync(mp4Path).size : 0,
     width: layout.canvasWidth,
     height: layout.canvasHeight,
     appWidth: layout.appWidth,

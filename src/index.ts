@@ -63,6 +63,7 @@ export type {
   StageLayoutInput,
   StudioHostHtmlOptions,
   StudioTheme,
+  VideoFormatPreset,
   ViewportBounds,
 } from './domain/types.ts';
 export type { FfmpegCapabilities, ResolveFfmpegOptions } from './runtime/encoding/ffmpeg.ts';

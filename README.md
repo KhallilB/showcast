@@ -4,7 +4,7 @@ Record smooth `60fps`, captioned product walkthrough videos from your real runni
 
 You don't need voiceover API keys, cloud accounts, or a React video bundler, and `package.json` ships with **zero runtime dependencies**.
 
-## What You Get on Every Run
+## Default recording outputs
 
 | Output file | Format | Why it's included |
 | --- | --- | --- |
@@ -82,10 +82,12 @@ await stage.showClosingCard({
   keyframePath: path.join(outDir, 'keyframes/99-closing.png'),
 });
 
-await stage.finish({ outDir });
+await stage.finish({ outDir }); // format defaults to both MP4 and WebM
 ```
 
 ---
+
+For a single video, use `await stage.finish({ outDir, format: 'mp4' })` or select `'webm'`. Both presets keep captions, the demo script, and any requested keyframes.
 
 ## Resolutions, Breakpoints & Pacing Presets
 
