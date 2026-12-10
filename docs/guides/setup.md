@@ -45,10 +45,10 @@ Once the first stable release is on npm, install the prebuilt package in your pr
 npm install -D showcast
 ```
 
-Before that release, install the slim branch from GitHub. npm builds Showcast during installation:
+Until then, install from GitHub. npm builds Showcast during installation.
 
 ```bash
-npm install -D github:KhallilB/showcast#khallil/slim-git-install
+npm install -D github:KhallilB/showcast#main
 ```
 
 Reuse your project's Playwright. Import `chromium` from the package you already use (`playwright`, `@playwright/test`, or `playwright-core`) and pass it to `createStudioStage`. If your project has none of these, add Playwright:
