@@ -97,3 +97,5 @@ Do **not** skip this step. After the first pass finishes, view **every** PNG in 
 
 ### 5. Verify outputs and process cleanup
 Confirm the selected videos, `walkthrough.vtt`, and `demo-script.md` exist and are non-empty in `outDir` and verify no preview server processes were left running.
+
+For a README, PR, or CI preview, follow [Share a preview](references/ci-previews.md). Use the repo's existing media host when it has one, or add the expiring artifact step to its recording job.

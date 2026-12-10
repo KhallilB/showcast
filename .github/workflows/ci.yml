@@ -53,20 +53,18 @@ jobs:
 
       - name: Run room-planner demo (smoke)
         env:
-          SHOWCAST_PREVIEW_PATH: ${{ vars.SHOWCAST_CI_PREVIEWS != 'false' && format('{0}/showcast-preview/quick-tour.gif', runner.temp) || '' }}
+          SHOWCAST_PREVIEW_PATH: ${{ vars.SHOWCAST_CI_PREVIEWS != 'false' && !vars.SHOWCAST_PREVIEW_URL && format('{0}/showcast-preview/quick-tour.gif', runner.temp) || '' }}
           SHOWCAST_PREVIEW_WIDTH: ${{ vars.SHOWCAST_PREVIEW_WIDTH }}
           SHOWCAST_PREVIEW_SECONDS: ${{ vars.SHOWCAST_PREVIEW_SECONDS }}
         run: npm run demo:room-planner -- --smoke
 
-      - name: Upload the room-planner GIF preview
+      - name: Share the room-planner preview
         if: vars.SHOWCAST_CI_PREVIEWS != 'false'
-        uses: actions/upload-artifact@v4
+        uses: ./actions/preview
         with:
-          name: room-planner-preview
+          url: ${{ vars.SHOWCAST_PREVIEW_URL }}
           path: ${{ runner.temp }}/showcast-preview/quick-tour.gif
           retention-days: ${{ vars.SHOWCAST_PREVIEW_RETENTION_DAYS || '7' }}
-          if-no-files-found: error
-          overwrite: true
 
       - name: Run api-monitor demo (smoke)
         run: npm run demo:api-monitor -- --smoke

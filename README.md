@@ -101,6 +101,8 @@ await stage.finish({
 });
 ```
 
+Share an existing HTTPS preview or a local recording from CI with one [GitHub Actions step](skills/showcast/references/ci-previews.md). A local GIF, MP4, or WebM expires after seven days by default.
+
 ## Resolutions, Breakpoints & Pacing Presets
 
 | Preset Group | Built-in Values | What It Does |

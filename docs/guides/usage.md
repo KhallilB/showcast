@@ -211,11 +211,12 @@ To keep a GIF, set `gifPreview.outputPath` to a file outside the temporary direc
 
 ### Configure CI previews
 
-This repository uploads the room-planner GIF as the `room-planner-preview` Actions artifact. Set these repository variables under **Settings → Secrets and variables → Actions → Variables**.
+Showcast CI links the room-planner preview in the job summary. By default it uploads `quick-tour.gif` as a single-file Actions artifact. To use this action in your own repository, follow the [preview setup for consuming repos](../../skills/showcast/references/ci-previews.md). Set these repository variables under **Settings → Secrets and variables → Actions → Variables**.
 
 | Variable | Default | What you can change |
 | --- | --- | --- |
 | `SHOWCAST_CI_PREVIEWS` | Enabled | Set to `false` to skip the GIF export and upload. The demo smoke test still runs. |
+| `SHOWCAST_PREVIEW_URL` | Unset | Share this existing HTTPS URL and skip the CI GIF export and upload. Your host controls expiry. |
 | `SHOWCAST_PREVIEW_RETENTION_DAYS` | `7` | Positive number of days to keep new preview artifacts, within your repository's retention limit. |
 | `SHOWCAST_PREVIEW_WIDTH` | `480` | Maximum GIF width in pixels. |
 | `SHOWCAST_PREVIEW_SECONDS` | `2` | Clip length from the start of the recording. |
