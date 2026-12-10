@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -216,6 +217,8 @@ for (const format of ['mp4', 'webm'] as const) {
     await stage.app.getByRole('main').waitFor();
     await stage.narrate('Export preview', 1400, { keyframePath: path.join(outDir, 'frame.png') });
     const result = await stage.finish({ outDir, format });
+    assert.equal(result.gifPath, null);
+    assert.equal(result.gifBytes, 0);
     const other = format === 'mp4' ? 'webm' : 'mp4';
     assert.equal(result[`${other}Path`], null);
     assert.equal(result[`${other}Bytes`], 0);
@@ -233,3 +236,42 @@ for (const format of ['mp4', 'webm'] as const) {
     );
   });
 }
+
+test('finish adds a looping GIF preview from the selected video', async (t) => {
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'showcast-gif-'));
+  t.after(() => fs.rmSync(outDir, { recursive: true, force: true }));
+  const stage = await createStudioStage(chromium, {
+    appUrl: 'http://127.0.0.1/',
+    width: 640,
+    height: 360,
+    onRoute: async (route) => {
+      await route.fulfill({ contentType: 'text/html', body: '<main>GIF preview</main>' });
+      return true;
+    },
+  });
+  await stage.app.getByRole('main').waitFor();
+  await stage.narrate('Preview this recording.', 1600);
+  const result = await stage.finish({
+    outDir,
+    baseName: 'demo',
+    format: 'webm',
+    gifPreview: { durationSeconds: 1, width: 240 },
+  });
+  assert.equal(result.gifPath, path.join(outDir, 'demo.gif'));
+  const gif = fs.readFileSync(result.gifPath);
+  assert.equal(gif.length, result.gifBytes);
+  assert.equal(gif.toString('ascii', 0, 6), 'GIF89a');
+  assert.equal(gif.readUInt16LE(6), 240);
+  assert.equal(gif.readUInt16LE(8), 135);
+  assert.ok(gif.includes(Buffer.concat([Buffer.from('NETSCAPE2.0'), Buffer.from([3, 1, 0, 0])])));
+  const duration = Number(
+    execFileSync(
+      'ffprobe',
+      ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', result.gifPath],
+      { encoding: 'utf8' },
+    ),
+  );
+  assert.ok(Math.abs(duration - 1) < 0.02, `Expected a one-second GIF, got ${duration}s`);
+  assert.ok(fs.statSync(result.webmPath).size > 0);
+  assert.equal(result.mp4Path, null);
+});

@@ -2,6 +2,7 @@ import type {
   BreakpointInput,
   BreakpointPreset,
   ChromeStyle,
+  GifPreviewOptions,
   PacingPreset,
   ResolutionPreset,
   StageLayout,
@@ -195,4 +196,21 @@ export function resolveStageLayout({
     videoBitsPerSecond: resolvedBitrate,
     aspectRatioLabel: formatAspectRatio(canvasWidth, canvasHeight),
   };
+}
+
+export function resolveGifPreview(
+  preview: boolean | GifPreviewOptions | undefined,
+): Required<GifPreviewOptions> | null {
+  if (preview === undefined || preview === false) return null;
+  if (preview !== true && (!preview || typeof preview !== 'object' || Array.isArray(preview))) {
+    throw new TypeError('gifPreview must be a boolean or an options object.');
+  }
+  const { durationSeconds = 2, width = 480 } = preview === true ? {} : preview;
+  if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) {
+    throw new RangeError('gifPreview.durationSeconds must be a positive finite number.');
+  }
+  if (!Number.isInteger(width) || width < 1 || width > 65535) {
+    throw new RangeError('gifPreview.width must be an integer between 1 and 65535.');
+  }
+  return { durationSeconds, width };
 }

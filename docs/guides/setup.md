@@ -8,7 +8,7 @@ Showcast runs on Node.js and uses Playwright's Chromium browser to drive and rec
 | --- | --- | --- |
 | **Node.js** | `22.6+` (`22.18+` or `24+` runs `.ts` directly) | Runs TypeScript recording scripts with zero extra build tools. |
 | **Playwright / Chrome** | `1.48+` | Drives your app across desktop/mobile breakpoints and captures the GPU tab up to `1440p @ 60fps`. |
-| **FFmpeg** *(Linux / Windows only)* | `6.0+` | Encodes `.webm` and Safari `.mp4` files. Optional on macOS. |
+| **FFmpeg** | `6.0+` | Encodes `.webm` and Safari `.mp4` files. Required for GIF previews on every OS. Otherwise optional on macOS. |
 
 ### Video encoding by operating system
 

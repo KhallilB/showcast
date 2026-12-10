@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { resolveGifPreview } from '../../src/domain/presets.ts';
 import {
   recommendVideoBitrate,
   resolvePacingSpeed,
@@ -73,4 +74,21 @@ test('resolvePacingSpeed and scaleDurationMs scale waits and transitions inverse
   assert.equal(scaleDurationMs(1000, 1.25), 800);
   assert.equal(scaleDurationMs(1000, 2), 500);
   assert.throws(() => resolvePacingSpeed('normal', 0), /speed/i);
+});
+
+test('GIF previews are opt-in and support independent length and width overrides', () => {
+  assert.equal(resolveGifPreview(undefined), null);
+  assert.equal(resolveGifPreview(false), null);
+  assert.deepEqual(resolveGifPreview(true), { durationSeconds: 2, width: 480 });
+  assert.deepEqual(resolveGifPreview({ width: 320 }), { durationSeconds: 2, width: 320 });
+  assert.deepEqual(resolveGifPreview({ durationSeconds: 1.5 }), {
+    durationSeconds: 1.5,
+    width: 480,
+  });
+  for (const durationSeconds of [0, -1, Number.NaN, Infinity]) {
+    assert.throws(() => resolveGifPreview({ durationSeconds }), /durationSeconds/);
+  }
+  for (const width of [0, 1.5, Infinity, 65536]) {
+    assert.throws(() => resolveGifPreview({ width }), /width/);
+  }
 });

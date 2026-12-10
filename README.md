@@ -89,6 +89,12 @@ await stage.finish({ outDir }); // format defaults to both MP4 and WebM
 
 For a single video, use `await stage.finish({ outDir, format: 'mp4' })` or select `'webm'`. Both presets keep captions, the demo script, and any requested keyframes.
 
+For a looping README or issue preview, add `gifPreview: true` to export the first two seconds at up to 480 px wide. You can set both values. GIF export requires a full FFmpeg installation.
+
+```ts
+await stage.finish({ outDir, format: 'mp4', gifPreview: { durationSeconds: 3, width: 640 } });
+```
+
 ## Resolutions, Breakpoints & Pacing Presets
 
 | Preset Group | Built-in Values | What It Does |

@@ -52,6 +52,7 @@ export type {
   DirectCaptureStopResult,
   FinishRecordingOptions,
   FrameRatePreset,
+  GifPreviewOptions,
   NarrationCue,
   OpeningCardContent,
   PacingPreset,

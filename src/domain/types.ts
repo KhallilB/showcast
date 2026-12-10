@@ -173,8 +173,14 @@ export interface ScriptMarkdownOptions {
   durationMs?: number;
 }
 
+export interface GifPreviewOptions {
+  durationSeconds?: number;
+  width?: number;
+}
+
 export interface FinishRecordingOptions<F extends VideoFormatPreset = VideoFormatPreset> {
   format?: F;
+  gifPreview?: boolean | GifPreviewOptions;
   outDir: string;
   baseName?: string;
   musicCredit?: string | null;
@@ -186,6 +192,8 @@ export interface RecordingResult<F extends VideoFormatPreset = 'both'> {
   mp4Path: F extends 'webm' ? string | null : string;
   vttPath: string;
   scriptPath: string;
+  gifPath: string | null;
+  gifBytes: number;
   webmBytes: number;
   mp4Bytes: number;
   width: number;

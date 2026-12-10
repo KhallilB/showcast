@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Browser, BrowserContext, Page } from 'playwright-core';
 import { renderScriptMarkdown, renderWebVtt } from '../../domain/captions.ts';
+import { resolveGifPreview } from '../../domain/presets.ts';
 import type {
   CaptureMode,
   FinishRecordingOptions,
@@ -12,6 +13,7 @@ import type {
   VideoFormatPreset,
 } from '../../domain/types.ts';
 import { finalizeDirectCaptureOutputs } from '../encoding/direct-capture.ts';
+import { writeGifPreview } from '../encoding/gif-preview.ts';
 import { encodeRecordingOutputs } from '../encoding/screencast.ts';
 
 const DIRECT_CHUNK_BYTES = 4 * 1024 * 1024;
@@ -56,6 +58,7 @@ export async function finishRecording(
     outDir,
     baseName = 'walkthrough',
     format = 'both',
+    gifPreview,
     musicCredit = null,
     videoBitsPerSecond: finishBitrate,
   }: FinishRecordingOptions,
@@ -66,6 +69,7 @@ export async function finishRecording(
   if (format !== 'both' && format !== 'mp4' && format !== 'webm') {
     throw new Error("finish() format must be 'both', 'mp4', or 'webm'.");
   }
+  const preview = resolveGifPreview(gifPreview);
   fs.mkdirSync(outDir, { recursive: true });
 
   const webmPath = format === 'mp4' ? null : path.join(outDir, `${baseName}.webm`);
@@ -156,7 +160,15 @@ export async function finishRecording(
     }),
   );
 
+  const previewSource = mp4Path ?? webmPath;
+  const gifPath =
+    preview && previewSource
+      ? await writeGifPreview(previewSource, path.join(outDir, `${baseName}.gif`), preview)
+      : null;
+
   return {
+    gifPath,
+    gifBytes: gifPath ? fs.statSync(gifPath).size : 0,
     webmPath,
     mp4Path,
     vttPath,
