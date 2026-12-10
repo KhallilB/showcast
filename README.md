@@ -4,6 +4,8 @@ Record smooth `60fps`, captioned product walkthrough videos from your real runni
 
 You don't need voiceover API keys, cloud accounts, or a React video bundler, and `package.json` ships with **zero runtime dependencies**.
 
+![Showcast recording of the Plot room planner](docs/media/quick-tour.gif)
+
 ## Default recording outputs
 
 | Output file | Format | Why it's included |
@@ -92,7 +94,11 @@ For a single video, use `await stage.finish({ outDir, format: 'mp4' })` or selec
 For a looping README or issue preview, add `gifPreview: true` to export the first two seconds at up to 480 px wide. You can set both values. GIF export requires a full FFmpeg installation.
 
 ```ts
-await stage.finish({ outDir, format: 'mp4', gifPreview: { durationSeconds: 3, width: 640 } });
+await stage.finish({
+  outDir,
+  format: 'mp4',
+  gifPreview: { outputPath: 'docs/media/quick-tour.gif', durationSeconds: 3, width: 640 },
+});
 ```
 
 ## Resolutions, Breakpoints & Pacing Presets

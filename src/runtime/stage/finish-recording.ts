@@ -163,7 +163,11 @@ export async function finishRecording(
   const previewSource = mp4Path ?? webmPath;
   const gifPath =
     preview && previewSource
-      ? await writeGifPreview(previewSource, path.join(outDir, `${baseName}.gif`), preview)
+      ? await writeGifPreview(
+          previewSource,
+          preview.outputPath ?? path.join(outDir, `${baseName}.gif`),
+          preview,
+        )
       : null;
 
   return {

@@ -174,6 +174,7 @@ export interface ScriptMarkdownOptions {
 }
 
 export interface GifPreviewOptions {
+  outputPath?: string;
   durationSeconds?: number;
   width?: number;
 }

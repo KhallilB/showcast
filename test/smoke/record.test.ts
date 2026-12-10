@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { chromium } from 'playwright';
-import { captionReadingMs, createStudioStage } from '../../src/index.ts';
+import { captionReadingMs, createStudioStage, withTemporaryRecording } from '../../src/index.ts';
 
 test('createStudioStage records a live local app end-to-end into WebM, MP4, VTT, and Markdown', async () => {
   const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'walkthrough-smoke-'));
@@ -238,40 +238,56 @@ for (const format of ['mp4', 'webm'] as const) {
 }
 
 test('finish adds a looping GIF preview from the selected video', async (t) => {
-  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'showcast-gif-'));
-  t.after(() => fs.rmSync(outDir, { recursive: true, force: true }));
-  const stage = await createStudioStage(chromium, {
-    appUrl: 'http://127.0.0.1/',
-    width: 640,
-    height: 360,
-    onRoute: async (route) => {
-      await route.fulfill({ contentType: 'text/html', body: '<main>GIF preview</main>' });
-      return true;
-    },
-  });
-  await stage.app.getByRole('main').waitFor();
-  await stage.narrate('Preview this recording.', 1600);
-  const result = await stage.finish({
-    outDir,
-    baseName: 'demo',
-    format: 'webm',
-    gifPreview: { durationSeconds: 1, width: 240 },
-  });
-  assert.equal(result.gifPath, path.join(outDir, 'demo.gif'));
-  const gif = fs.readFileSync(result.gifPath);
-  assert.equal(gif.length, result.gifBytes);
-  assert.equal(gif.toString('ascii', 0, 6), 'GIF89a');
-  assert.equal(gif.readUInt16LE(6), 240);
-  assert.equal(gif.readUInt16LE(8), 135);
-  assert.ok(gif.includes(Buffer.concat([Buffer.from('NETSCAPE2.0'), Buffer.from([3, 1, 0, 0])])));
-  const duration = Number(
-    execFileSync(
-      'ffprobe',
-      ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', result.gifPath],
-      { encoding: 'utf8' },
-    ),
-  );
-  assert.ok(Math.abs(duration - 1) < 0.02, `Expected a one-second GIF, got ${duration}s`);
-  assert.ok(fs.statSync(result.webmPath).size > 0);
-  assert.equal(result.mp4Path, null);
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'showcast-gif-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const published = path.join(root, 'docs', 'media', 'quick-tour.gif');
+  for (const [outputPath, width] of [
+    [undefined, 240],
+    [published, 240],
+    [published, 320],
+  ] as const) {
+    await withTemporaryRecording(async (outDir) => {
+      const stage = await createStudioStage(chromium, {
+        appUrl: 'http://127.0.0.1/',
+        width: 640,
+        height: 360,
+        onRoute: async (route) => {
+          await route.fulfill({ contentType: 'text/html', body: '<main>GIF preview</main>' });
+          return true;
+        },
+      });
+      await stage.app.getByRole('main').waitFor();
+      await stage.narrate('Preview this recording.', 1600);
+      const result = await stage.finish({
+        outDir,
+        baseName: 'demo',
+        format: 'webm',
+        gifPreview: { durationSeconds: 1, width, outputPath },
+      });
+      assert.equal(result.gifPath, outputPath ?? path.join(outDir, 'demo.gif'));
+      const gif = fs.readFileSync(result.gifPath);
+      assert.equal(gif.length, result.gifBytes);
+      assert.equal(gif.toString('ascii', 0, 6), 'GIF89a');
+      assert.equal(gif.readUInt16LE(6), width);
+      assert.equal(gif.readUInt16LE(8), (width * 9) / 16);
+      assert.ok(
+        gif.includes(Buffer.concat([Buffer.from('NETSCAPE2.0'), Buffer.from([3, 1, 0, 0])])),
+      );
+      const duration = Number(
+        execFileSync(
+          'ffprobe',
+          ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', result.gifPath],
+          { encoding: 'utf8' },
+        ),
+      );
+      assert.ok(Math.abs(duration - 1) < 0.02, `Expected a one-second GIF, got ${duration}s`);
+      assert.ok(fs.statSync(result.webmPath).size > 0);
+      assert.equal(result.mp4Path, null);
+    }, root);
+    assert.deepEqual(fs.readdirSync(root), outputPath ? ['docs'] : []);
+    if (outputPath) {
+      assert.deepEqual(fs.readdirSync(path.dirname(published)), ['quick-tour.gif']);
+      assert.equal(fs.readFileSync(published).toString('ascii', 0, 6), 'GIF89a');
+    }
+  }
 });

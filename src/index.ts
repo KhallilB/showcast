@@ -71,6 +71,7 @@ export type { FfmpegCapabilities, ResolveFfmpegOptions } from './runtime/encodin
 export { probeFfmpegCapabilities, resolveFfmpegBinary } from './runtime/encoding/ffmpeg.ts';
 export { createStudioStage } from './runtime/stage/create-studio-stage.ts';
 export { allowStudioIframe } from './runtime/stage/route-handler.ts';
+export { withTemporaryRecording } from './runtime/stage/temporary-recording.ts';
 export type {
   ClickOptions,
   NarrateOptions,

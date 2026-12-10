@@ -92,3 +92,10 @@ test('GIF previews are opt-in and support independent length and width overrides
     assert.throws(() => resolveGifPreview({ width }), /width/);
   }
 });
+
+test('GIF output paths must name a GIF file', () => {
+  for (const outputPath of ['', ' ', 'docs/demo.mp4']) {
+    assert.throws(() => resolveGifPreview({ outputPath }), /outputPath/);
+  }
+  assert.equal(resolveGifPreview({ outputPath: 'docs/demo.gif' })?.outputPath, 'docs/demo.gif');
+});

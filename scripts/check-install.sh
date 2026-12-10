@@ -11,7 +11,15 @@ npm install --no-audit --no-fund "$1" \
   "playwright@$playwright_version" "@types/node@$node_types_version"
 cat > consumer.mts <<'TS'
 import assert from 'node:assert/strict';
-import { createStudioStage } from 'showcast';
+import { existsSync } from 'node:fs';
+import { createStudioStage, withTemporaryRecording, type GifPreviewOptions } from 'showcast';
+const preview: GifPreviewOptions = { outputPath: 'docs/media/quick-tour.gif' };
+assert.ok(preview.outputPath);
+const finished = await withTemporaryRecording(async (outDir) => {
+  assert.ok(existsSync(outDir));
+  return outDir;
+});
+assert.equal(existsSync(finished), false);
 assert.equal(typeof createStudioStage, 'function');
 TS
 node consumer.mts

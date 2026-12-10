@@ -10,13 +10,16 @@ const runFfmpeg = promisify(execFile);
 export async function writeGifPreview(
   sourcePath: string,
   outputPath: string,
-  { durationSeconds, width }: Required<GifPreviewOptions>,
+  { durationSeconds, width }: Required<Pick<GifPreviewOptions, 'durationSeconds' | 'width'>>,
 ): Promise<string> {
   const ffmpeg = resolveFfmpegBinary();
   const requirement =
     'GIF previews require FFmpeg with GIF and palette filter support. Install a full build or set FFMPEG_PATH.';
   if (!ffmpeg) throw new Error(requirement);
-  const directory = fs.mkdtempSync(path.join(path.dirname(outputPath), '.showcast-gif-'));
+  const destination = path.resolve(outputPath);
+  const parent = path.dirname(destination);
+  fs.mkdirSync(parent, { recursive: true });
+  const directory = fs.mkdtempSync(path.join(parent, '.showcast-gif-'));
   const temporaryPath = path.join(directory, 'preview.gif');
   const palette = path.join(directory, 'palette.png');
   const clipLength = String(Math.max(1 / 12, durationSeconds));
@@ -60,7 +63,7 @@ export async function writeGifPreview(
     } catch (cause) {
       throw new Error(`Could not encode the GIF preview. ${requirement}`, { cause });
     }
-    fs.renameSync(temporaryPath, outputPath);
+    fs.renameSync(temporaryPath, destination);
     return outputPath;
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });

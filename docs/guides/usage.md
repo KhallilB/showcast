@@ -181,13 +181,47 @@ Pass `gifPreview: true` to include the first two seconds at up to 480 px wide. O
 
 ```ts
 const result = await stage.finish({
-  outDir: 'docs/media',
+  outDir: 'recordings',
   baseName: 'quick-tour',
   format: 'mp4',
-  gifPreview: { durationSeconds: 3, width: 640 },
+  gifPreview: { outputPath: 'docs/media/quick-tour.gif', durationSeconds: 3, width: 640 },
 });
 ```
 
 Embed the file from your README with `![Quick tour](docs/media/quick-tour.gif)`, or attach it to an issue. The result includes `gifPath` and `gifBytes`. With the preview off, these are `null` and `0`.
 
 Install a full FFmpeg build for GIF export, including on macOS. Showcast looks on your PATH or uses `FFMPEG_PATH`. If GIF encoding fails, the full video and its sidecars are already on disk.
+
+
+### Keep test recordings temporary
+
+Put the recording and its assertions inside `withTemporaryRecording`. It creates a unique directory and removes it when your callback returns or throws. Pass an existing or new parent directory as the optional second argument to choose where test files live.
+
+```ts
+import assert from 'node:assert/strict';
+import { withTemporaryRecording } from 'showcast';
+
+await withTemporaryRecording(async (outDir) => {
+  const result = await stage.finish({ outDir, gifPreview: true });
+  assert.ok(result.gifBytes > 0);
+});
+```
+
+To keep a GIF, set `gifPreview.outputPath` to a file outside the temporary directory. Relative paths start at the process working directory. Showcast creates missing parent directories and replaces the previous GIF at that path only after encoding succeeds.
+
+### Configure CI previews
+
+This repository uploads the room-planner GIF as the `room-planner-preview` Actions artifact. Set these repository variables under **Settings → Secrets and variables → Actions → Variables**.
+
+| Variable | Default | What you can change |
+| --- | --- | --- |
+| `SHOWCAST_CI_PREVIEWS` | Enabled | Set to `false` to skip the GIF export and upload. The demo smoke test still runs. |
+| `SHOWCAST_PREVIEW_RETENTION_DAYS` | `7` | Positive number of days to keep new preview artifacts, within your repository's retention limit. |
+| `SHOWCAST_PREVIEW_WIDTH` | `480` | Maximum GIF width in pixels. |
+| `SHOWCAST_PREVIEW_SECONDS` | `2` | Clip length from the start of the recording. |
+
+To refresh this repository's README preview locally, run the following from the repository root. Set `SHOWCAST_PREVIEW_PATH` to choose another filename. The same width and duration variables work locally.
+
+```sh
+SHOWCAST_PREVIEW_PATH=docs/media/quick-tour.gif npm run demo:room-planner -- --smoke
+```
