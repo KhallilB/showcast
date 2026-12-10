@@ -10,7 +10,11 @@ const runFfmpeg = promisify(execFile);
 export async function writeGifPreview(
   sourcePath: string,
   outputPath: string,
-  { durationSeconds, width }: Required<Pick<GifPreviewOptions, 'durationSeconds' | 'width'>>,
+  {
+    startSeconds,
+    durationSeconds,
+    width,
+  }: Required<Pick<GifPreviewOptions, 'startSeconds' | 'durationSeconds' | 'width'>>,
 ): Promise<string> {
   const ffmpeg = resolveFfmpegBinary();
   const requirement =
@@ -28,41 +32,46 @@ export async function writeGifPreview(
     '-loglevel',
     'error',
     '-nostdin',
+    '-ss',
+    String(startSeconds),
     '-t',
     clipLength,
     '-i',
     path.resolve(sourcePath),
   ];
   const resize = `fps=12:start_time=0:round=up,scale='min(iw,${width})':-1:flags=lanczos`;
-  try {
-    try {
-      // Two passes share one palette across frames without buffering the whole clip.
-      await runFfmpeg(ffmpeg, [
-        ...input,
-        '-vf',
-        `${resize},palettegen`,
-        '-frames:v',
-        '1',
-        '-update',
-        '1',
-        palette,
-      ]);
-      await runFfmpeg(ffmpeg, [
-        ...input,
-        '-i',
-        palette,
-        '-filter_complex',
-        `[0:v]${resize}[v];[v][1:v]paletteuse=dither=bayer:diff_mode=rectangle`,
-        '-an',
-        '-t',
-        clipLength,
-        '-loop',
-        '0',
-        temporaryPath,
-      ]);
-    } catch (cause) {
+  const encode = (args: string[]) =>
+    runFfmpeg(ffmpeg, args).catch((cause: unknown) => {
       throw new Error(`Could not encode the GIF preview. ${requirement}`, { cause });
+    });
+  try {
+    // Two passes share one palette across frames without buffering the whole clip.
+    await encode([
+      ...input,
+      '-vf',
+      `${resize},palettegen`,
+      '-frames:v',
+      '1',
+      '-update',
+      '1',
+      palette,
+    ]);
+    if (!fs.existsSync(palette)) {
+      throw new RangeError('No preview frames. Choose a startSeconds within the recording.');
     }
+    await encode([
+      ...input,
+      '-i',
+      palette,
+      '-filter_complex',
+      `[0:v]${resize}[v];[v][1:v]paletteuse=dither=bayer:diff_mode=rectangle`,
+      '-an',
+      '-t',
+      clipLength,
+      '-loop',
+      '0',
+      temporaryPath,
+    ]);
     fs.renameSync(temporaryPath, destination);
     return outputPath;
   } finally {

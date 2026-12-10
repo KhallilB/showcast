@@ -204,12 +204,15 @@ export function resolveGifPreview(preview: boolean | GifPreviewOptions | undefin
     throw new TypeError('gifPreview must be a boolean or an options object.');
   }
   const options = preview === true ? {} : preview;
-  const { durationSeconds = 2, width = 480, outputPath } = options;
+  const { startSeconds = 0, durationSeconds = 2, width = 480, outputPath } = options;
   if (
     outputPath !== undefined &&
     (typeof outputPath !== 'string' || !outputPath.toLowerCase().endsWith('.gif'))
   ) {
     throw new TypeError('gifPreview.outputPath must name a .gif file.');
+  }
+  if (!Number.isFinite(startSeconds) || startSeconds < 0) {
+    throw new RangeError('gifPreview.startSeconds must be a non-negative finite number.');
   }
   if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) {
     throw new RangeError('gifPreview.durationSeconds must be a positive finite number.');
@@ -217,5 +220,5 @@ export function resolveGifPreview(preview: boolean | GifPreviewOptions | undefin
   if (!Number.isInteger(width) || width < 1 || width > 65535) {
     throw new RangeError('gifPreview.width must be an integer between 1 and 65535.');
   }
-  return { ...options, durationSeconds, width };
+  return { ...options, startSeconds, durationSeconds, width };
 }

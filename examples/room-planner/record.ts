@@ -82,7 +82,7 @@ async function record(outDir: string) {
       appUrl: url,
       title: 'Plot room planner — Showcast demo',
       urlLabel: `localhost:${port} · Plot`,
-      resolution: '1080p',
+      resolution: isSmoke && previewPath ? 'square-1080p' : '1080p',
       // 768×1024 + chrome is taller than the 956px stage, so fitScale < 1 on every click below.
       breakpoint: 'tablet',
       fps: 60,
@@ -158,6 +158,10 @@ async function record(outDir: string) {
       keyframePath: keyframePath('04-clearances.png'),
     });
 
+    await stage.narrate('Switch to Night, then click the arc lamp.', hold(2000));
+    const nightCue = stage.cues.at(-1);
+    assert.ok(nightCue);
+    const previewStartSeconds = Math.max(0, nightCue.endMs / 1000 - 0.6);
     await stage.glideAndClick(stage.app.getByRole('button', { name: 'Night' }), {
       pauseBeforeMs: hold(240),
       pauseAfterMs: hold(1100),
@@ -182,6 +186,7 @@ async function record(outDir: string) {
       lampState.litCoveragePercent > nightState.litCoveragePercent,
       'Lit floor share did not rise with the arc lamp.',
     );
+    await stage.rawSleep(750);
     // Chained move: the camera travels from the lamp to the meter it just changed.
     await stage.zoomTo(stage.app.locator('.tb-lighting'), 1.75, hold(900));
     await stage.narrate(
@@ -233,12 +238,9 @@ async function record(outDir: string) {
       gifPreview: previewPath
         ? {
             outputPath: previewPath,
-            width: process.env.SHOWCAST_PREVIEW_WIDTH
-              ? Number(process.env.SHOWCAST_PREVIEW_WIDTH)
-              : undefined,
-            durationSeconds: process.env.SHOWCAST_PREVIEW_SECONDS
-              ? Number(process.env.SHOWCAST_PREVIEW_SECONDS)
-              : undefined,
+            startSeconds: previewStartSeconds,
+            width: Number(process.env.SHOWCAST_PREVIEW_WIDTH || 800),
+            durationSeconds: Number(process.env.SHOWCAST_PREVIEW_SECONDS || 7),
           }
         : false,
       musicCredit: isSmoke

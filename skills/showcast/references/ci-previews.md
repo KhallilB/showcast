@@ -15,6 +15,8 @@ Run your recording first. Pass the path to one GIF, MP4, or WebM that still exis
     retention-days: 7
 ```
 
+For a readable GIF, frame the active control and start just before the click. For example, `gifPreview: { startSeconds: 4, durationSeconds: 5, width: 800 }` shows seconds 4–9 of the take. Include the visible result before the loop restarts.
+
 Reviewers open the summary link while signed into GitHub with read access to the repo. GitHub serves the single file and expires it automatically. You can omit `retention-days` to use seven days. Use distinct filenames for multiple previews in the same run because a later upload replaces an artifact with the same filename.
 
 ## Use your own URL

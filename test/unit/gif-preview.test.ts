@@ -17,7 +17,11 @@ test('an encoder failure preserves the previous preview and cleans up temporary 
     else process.env.FFMPEG_PATH = originalBinary;
   });
   await assert.rejects(
-    writeGifPreview(path.join(directory, 'take.mp4'), output, { width: 240, durationSeconds: 1 }),
+    writeGifPreview(path.join(directory, 'take.mp4'), output, {
+      startSeconds: 0,
+      width: 240,
+      durationSeconds: 1,
+    }),
     /Could not encode the GIF preview.*FFMPEG_PATH/,
   );
   assert.deepEqual(fs.readdirSync(directory), ['preview.gif']);

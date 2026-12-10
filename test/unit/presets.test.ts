@@ -79,14 +79,22 @@ test('resolvePacingSpeed and scaleDurationMs scale waits and transitions inverse
 test('GIF previews are opt-in and support independent length and width overrides', () => {
   assert.equal(resolveGifPreview(undefined), null);
   assert.equal(resolveGifPreview(false), null);
-  assert.deepEqual(resolveGifPreview(true), { durationSeconds: 2, width: 480 });
-  assert.deepEqual(resolveGifPreview({ width: 320 }), { durationSeconds: 2, width: 320 });
+  assert.deepEqual(resolveGifPreview(true), { startSeconds: 0, durationSeconds: 2, width: 480 });
+  assert.deepEqual(resolveGifPreview({ width: 320 }), {
+    startSeconds: 0,
+    durationSeconds: 2,
+    width: 320,
+  });
   assert.deepEqual(resolveGifPreview({ durationSeconds: 1.5 }), {
+    startSeconds: 0,
     durationSeconds: 1.5,
     width: 480,
   });
   for (const durationSeconds of [0, -1, Number.NaN, Infinity]) {
     assert.throws(() => resolveGifPreview({ durationSeconds }), /durationSeconds/);
+  }
+  for (const startSeconds of [-1, Number.NaN, Infinity]) {
+    assert.throws(() => resolveGifPreview({ startSeconds }), /startSeconds/);
   }
   for (const width of [0, 1.5, Infinity, 65536]) {
     assert.throws(() => resolveGifPreview({ width }), /width/);

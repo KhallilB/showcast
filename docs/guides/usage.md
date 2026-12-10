@@ -177,14 +177,14 @@ The result reports the path and bytes of each exported video. An omitted video h
 
 ### Embed a looping preview
 
-Pass `gifPreview: true` to include the first two seconds at up to 480 px wide. Override either setting to fit your page. Showcast keeps the aspect ratio and stops at the end of shorter recordings. Clip lengths round to GIF frames at 12 fps, with a minimum of one frame.
+Pass `gifPreview: true` to include the first two seconds at up to 480 px wide. Set `startSeconds` to begin at a click or other visible change, then choose the clip length and width. Showcast keeps the aspect ratio and stops at the end of shorter recordings. Clip lengths round to GIF frames at 12 fps, with a minimum of one frame.
 
 ```ts
 const result = await stage.finish({
   outDir: 'recordings',
   baseName: 'quick-tour',
   format: 'mp4',
-  gifPreview: { outputPath: 'docs/media/quick-tour.gif', durationSeconds: 3, width: 640 },
+  gifPreview: { outputPath: 'docs/media/quick-tour.gif', startSeconds: 4, durationSeconds: 5, width: 800 },
 });
 ```
 
@@ -218,8 +218,8 @@ Showcast CI links the room-planner preview in the job summary. By default it upl
 | `SHOWCAST_CI_PREVIEWS` | Enabled | Set to `false` to skip the GIF export and upload. The demo smoke test still runs. |
 | `SHOWCAST_PREVIEW_URL` | Unset | Share this existing HTTPS URL and skip the CI GIF export and upload. Your host controls expiry. |
 | `SHOWCAST_PREVIEW_RETENTION_DAYS` | `7` | Positive number of days to keep new preview artifacts, within your repository's retention limit. |
-| `SHOWCAST_PREVIEW_WIDTH` | `480` | Maximum GIF width in pixels. |
-| `SHOWCAST_PREVIEW_SECONDS` | `2` | Clip length from the start of the recording. |
+| `SHOWCAST_PREVIEW_WIDTH` | `800` | Maximum room-planner preview width in pixels. |
+| `SHOWCAST_PREVIEW_SECONDS` | `7` | Seconds of the room-planner night-mode and lamp interaction. |
 
 To refresh this repository's README preview locally, run the following from the repository root. Set `SHOWCAST_PREVIEW_PATH` to choose another filename. The same width and duration variables work locally.
 
