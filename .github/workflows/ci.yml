@@ -26,6 +26,22 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Verify Git install from a fresh project
+        run: |
+          playwright_version=$(node -p "require('playwright/package.json').version")
+          node_types_version=$(node -p "require('@types/node/package.json').version")
+          cd "$(mktemp -d)"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund "git+file://${GITHUB_WORKSPACE}#${GITHUB_SHA}" \
+            "playwright@$playwright_version" "@types/node@$node_types_version"
+          cat > consumer.mts <<'TS'
+          import assert from 'node:assert/strict';
+          import { createStudioStage } from 'showcast';
+          assert.equal(typeof createStudioStage, 'function');
+          TS
+          node consumer.mts
+          "$GITHUB_WORKSPACE/node_modules/.bin/tsc" --noEmit --strict --target es2023 --module nodenext consumer.mts
+
       - name: Install Playwright Chromium
         run: npx playwright install chromium
 

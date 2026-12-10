@@ -13,8 +13,8 @@
     }
   },
   "files": [
-    "dist",
-    "src",
+    "dist/**/*.js",
+    "dist/**/*.d.ts",
     "skills",
     "README.md",
     "LICENSE"
@@ -36,6 +36,7 @@
     }
   },
   "scripts": {
+    "prepare": "npm run build",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
